@@ -1,8 +1,19 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
-  "dependencyDashboard": true,
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "dependencyDashboard": {
+    "enabled": true
+  },
+  "timezone": "UTC",
+  "schedule": ["* * * * 0,6"],
   "packageRules": [
+    {
+      "description": "Automerge minor and patch updates on weekends after required checks pass",
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true,
+      "automergeSchedule": ["* * * * 0,6"],
+      "platformAutomerge": false
+    },
     {
       "matchManagers": ["gomod"],
       "matchUpdateTypes": ["minor", "patch"],
