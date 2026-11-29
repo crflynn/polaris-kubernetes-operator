@@ -3,10 +3,10 @@ name: Validate Renovate config
 on:
   push:
     branches: [main]
-    paths: [renovate.json]
+    paths: [renovate.json5]
   pull_request:
     branches: [main]
-    paths: [renovate.json]
+    paths: [renovate.json5]
 
 permissions: {}
 
