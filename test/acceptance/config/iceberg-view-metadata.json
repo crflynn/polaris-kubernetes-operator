@@ -1,0 +1,25 @@
+{
+  "format-version": 1,
+  "view-uuid": "22222222-2222-4222-8222-222222222222",
+  "location": "s3://polaris-acceptance/warehouse/acceptance-fixture/acceptance-summary",
+  "current-version-id": 1,
+  "version-log": [{"version-id": 1, "timestamp-ms": 0}],
+  "versions": [
+    {
+      "version-id": 1,
+      "timestamp-ms": 0,
+      "schema-id": 0,
+      "summary": {},
+      "default-namespace": ["acceptance-fixture"],
+      "representations": [{"type": "sql", "sql": "SELECT 1", "dialect": "spark"}]
+    }
+  ],
+  "schemas": [
+    {
+      "schema-id": 0,
+      "type": "struct",
+      "fields": [{"id": 1, "name": "result", "required": false, "type": "long"}]
+    }
+  ],
+  "properties": {}
+}

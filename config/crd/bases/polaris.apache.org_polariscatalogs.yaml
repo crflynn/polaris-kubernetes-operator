@@ -188,6 +188,17 @@ spec:
                     items:
                       type: string
                     type: array
+                  endpoint:
+                    description: endpoint is the S3-compatible endpoint used for this
+                      catalog.
+                    format: uri
+                    type: string
+                  pathStyleAccess:
+                    description: pathStyleAccess enables path-style S3 requests.
+                    type: boolean
+                  region:
+                    description: region is the storage region.
+                    type: string
                   storageName:
                     description: storageName references a server-side storage configuration.
                     type: string

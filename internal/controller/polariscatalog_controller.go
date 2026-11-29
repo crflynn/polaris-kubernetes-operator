@@ -210,6 +210,9 @@ func desiredCatalog(catalog *polarisv1alpha1.PolarisCatalog, external *polariscl
 		StorageType:      catalog.Spec.StorageConfigInfo.StorageType,
 		AllowedLocations: catalog.Spec.StorageConfigInfo.AllowedLocations,
 		StorageName:      catalog.Spec.StorageConfigInfo.StorageName,
+		Endpoint:         catalog.Spec.StorageConfigInfo.Endpoint,
+		Region:           catalog.Spec.StorageConfigInfo.Region,
+		PathStyleAccess:  catalog.Spec.StorageConfigInfo.PathStyleAccess,
 	}
 	return polarisclient.Catalog{
 		Name: catalog.Spec.CatalogName, Type: catalogType,

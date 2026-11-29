@@ -1,0 +1,148 @@
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisNamespace
+metadata:
+  name: acceptance-fixture
+  namespace: polaris-acceptance
+spec:
+  catalogRef: acceptance-warehouse
+  namespace:
+    - acceptance-fixture
+  ownershipMode: Enforce
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisPrincipal
+metadata:
+  name: acceptance-reader
+  namespace: polaris-acceptance
+spec:
+  connectionRef: polaris
+  principalName: acceptance-reader
+  properties:
+    description: Local acceptance-test principal
+  credentialsSecretName: acceptance-reader-credentials
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisPrincipalRole
+metadata:
+  name: acceptance-reader-principal-role
+  namespace: polaris-acceptance
+spec:
+  connectionRef: polaris
+  roleName: acceptance-reader-principal-role
+  properties:
+    description: Local acceptance-test principal role
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisPrincipalRoleBinding
+metadata:
+  name: acceptance-reader-membership
+  namespace: polaris-acceptance
+spec:
+  principalRef: acceptance-reader
+  principalRoleRef: acceptance-reader-principal-role
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisCatalogRole
+metadata:
+  name: acceptance-reader-catalog-role
+  namespace: polaris-acceptance
+spec:
+  catalogRef: acceptance-warehouse
+  catalogRoleName: acceptance-reader-catalog-role
+  properties:
+    description: Local acceptance-test catalog role
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisCatalogRoleBinding
+metadata:
+  name: acceptance-reader-catalog-role-binding
+  namespace: polaris-acceptance
+spec:
+  principalRoleRef: acceptance-reader-principal-role
+  catalogRoleRef: acceptance-reader-catalog-role
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisCatalogRoleGrant
+metadata:
+  name: acceptance-reader-catalog-grant
+  namespace: polaris-acceptance
+spec:
+  catalogRoleRef: acceptance-reader-catalog-role
+  grant:
+    type: catalog
+    privilege: CATALOG_READ_PROPERTIES
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisPolicy
+metadata:
+  name: acceptance-compaction
+  namespace: polaris-acceptance
+spec:
+  catalogRef: acceptance-warehouse
+  namespace:
+    - acceptance-fixture
+  policyName: acceptance-compaction
+  type: system.data-compaction
+  description: Local acceptance-test data-compaction policy
+  content: |
+    {
+      "version": "2025-02-03",
+      "enable": true,
+      "config": {
+        "target_file_size_bytes": 134217728,
+        "compaction_strategy": "bin-pack",
+        "max-concurrent-file-group-rewrites": 5
+      }
+    }
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisPolicyBinding
+metadata:
+  name: acceptance-compaction-binding
+  namespace: polaris-acceptance
+spec:
+  policyRef: acceptance-compaction
+  targetType: namespace
+  namespace:
+    - acceptance-fixture
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisGenericTable
+metadata:
+  name: acceptance-reference-codes
+  namespace: polaris-acceptance
+spec:
+  catalogRef: acceptance-warehouse
+  namespace:
+    - acceptance-fixture
+  tableName: acceptance-reference-codes
+  format: csv
+  baseLocation: s3://polaris-acceptance/warehouse/acceptance-fixture/reference-codes/
+  doc: Generic-table fixture for local acceptance testing.
+  ownershipMode: Enforce
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisTable
+metadata:
+  name: acceptance-transactions
+  namespace: polaris-acceptance
+spec:
+  catalogRef: acceptance-warehouse
+  namespace:
+    - acceptance-fixture
+  tableName: acceptance-transactions
+  metadataLocation: s3://polaris-acceptance/warehouse/acceptance-fixture/acceptance-transactions/metadata/v1.metadata.json
+  ownershipMode: Enforce
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisView
+metadata:
+  name: acceptance-summary
+  namespace: polaris-acceptance
+spec:
+  catalogRef: acceptance-warehouse
+  namespace:
+    - acceptance-fixture
+  viewName: acceptance-summary
+  metadataLocation: s3://polaris-acceptance/warehouse/acceptance-fixture/acceptance-summary/metadata/v1.metadata.json
+  ownershipMode: Enforce

@@ -11,7 +11,7 @@ metadata:
 rules:
   - apiGroups: [""]
     resources: [secrets]
-    verbs: [get, list, watch]
+    verbs: [create, get, list, patch, update, watch]
   - apiGroups: [polaris.apache.org]
     resources:
       - polarisconnections

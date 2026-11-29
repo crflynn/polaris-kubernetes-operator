@@ -3,7 +3,7 @@ img := env_var_or_default("IMG", "controller:latest")
 
 # Build the manager binary.
 build: manifests generate fmt vet
-    go build -o bin/manager cmd/main.go
+    go build -o bin/manager ./cmd/operator
 
 # Build a consolidated install manifest.
 build-installer: manifests generate
@@ -14,4 +14,4 @@ build-installer: manifests generate
 
 # Run the controller from the local checkout.
 run: manifests generate fmt vet
-    go run ./cmd/main.go
+    go run ./cmd/operator

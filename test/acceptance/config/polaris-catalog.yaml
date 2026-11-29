@@ -1,0 +1,19 @@
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisCatalog
+metadata:
+  name: acceptance-warehouse
+  namespace: polaris-acceptance
+spec:
+  connectionRef: polaris
+  catalogName: acceptance-warehouse
+  type: INTERNAL
+  properties:
+    default-base-location: s3://polaris-acceptance/warehouse/
+  storageConfigInfo:
+    storageType: S3
+    storageName: rustfs
+    allowedLocations:
+      - s3://polaris-acceptance/warehouse/
+    endpoint: http://rustfs-svc.rustfs-system.svc.cluster.local:9000
+    region: us-east-1
+    pathStyleAccess: true

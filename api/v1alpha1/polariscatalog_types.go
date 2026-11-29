@@ -134,6 +134,19 @@ type PolarisStorageConfigInfo struct {
 	// storageName references a server-side storage configuration.
 	// +optional
 	StorageName string `json:"storageName,omitempty"`
+
+	// endpoint is the S3-compatible endpoint used for this catalog.
+	// +kubebuilder:validation:Format=uri
+	// +optional
+	Endpoint string `json:"endpoint,omitempty"`
+
+	// region is the storage region.
+	// +optional
+	Region string `json:"region,omitempty"`
+
+	// pathStyleAccess enables path-style S3 requests.
+	// +optional
+	PathStyleAccess *bool `json:"pathStyleAccess,omitempty"`
 }
 
 // PolarisCatalogStatus defines the observed state of PolarisCatalog.

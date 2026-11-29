@@ -76,6 +76,7 @@ type catalogCreateRequest struct {
 
 func TestPolarisCatalogReconcileCreatesAndUpdatesCatalog(t *testing.T) {
 	ctx := context.Background()
+	pathStyleAccess := true
 	var remote *polarisclient.Catalog
 	var updates int
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -155,8 +156,11 @@ func TestPolarisCatalogReconcileCreatesAndUpdatesCatalog(t *testing.T) {
 		ObjectMeta: metav1.ObjectMeta{Name: testWarehouseCatalogResourceName, Namespace: testDefaultNamespace},
 		Spec: polarisv1alpha1.PolarisCatalogSpec{
 			ConnectionRef: testRemoteConnectionName, CatalogName: testWarehouseCatalogName, Type: "INTERNAL",
-			Properties:        map[string]string{"default-base-location": "s3://bucket/warehouse/", testOwnerProperty: testAnalyticsOwner},
-			StorageConfigInfo: polarisv1alpha1.PolarisStorageConfigInfo{StorageType: "S3", AllowedLocations: []string{"s3://bucket/warehouse/"}},
+			Properties: map[string]string{"default-base-location": "s3://bucket/warehouse/", testOwnerProperty: testAnalyticsOwner},
+			StorageConfigInfo: polarisv1alpha1.PolarisStorageConfigInfo{
+				StorageType: "S3", AllowedLocations: []string{"s3://bucket/warehouse/"},
+				Endpoint: "http://rustfs:9000", Region: "us-east-1", PathStyleAccess: &pathStyleAccess,
+			},
 		},
 	}
 	k8sClient := fake.NewClientBuilder().WithScheme(scheme).
@@ -180,6 +184,11 @@ func assertCatalogCreationAndSteadyState(t *testing.T, ctx context.Context, reco
 	}
 	if *remote == nil || (*remote).Name != testWarehouseCatalogName || (*remote).Properties[testOwnerProperty] != testAnalyticsOwner {
 		t.Fatalf("remote catalog after create = %#v", *remote)
+	}
+	storage := (*remote).StorageConfigInfo
+	if storage.Endpoint != "http://rustfs:9000" || storage.Region != "us-east-1" ||
+		storage.PathStyleAccess == nil || !*storage.PathStyleAccess {
+		t.Fatalf("remote catalog storage config = %#v", storage)
 	}
 	if _, err := reconciler.Reconcile(ctx, request); err != nil {
 		t.Fatalf("steady-state reconcile: %v", err)

@@ -277,6 +277,9 @@ type StorageConfig struct {
 	StorageType      string   `json:"storageType"`
 	AllowedLocations []string `json:"allowedLocations,omitempty"`
 	StorageName      string   `json:"storageName,omitempty"`
+	Endpoint         string   `json:"endpoint,omitempty"`
+	Region           string   `json:"region,omitempty"`
+	PathStyleAccess  *bool    `json:"pathStyleAccess,omitempty"`
 }
 
 // ExternalConnectionConfig describes the remote Iceberg REST service.

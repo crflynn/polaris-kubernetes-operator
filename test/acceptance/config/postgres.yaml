@@ -1,0 +1,16 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: polaris-postgres
+  namespace: polaris
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:17.6
+  bootstrap:
+    initdb:
+      database: polaris
+      owner: polaris
+      postInitApplicationSQL:
+        - CREATE SCHEMA POLARIS_SCHEMA AUTHORIZATION polaris;
+  storage:
+    size: 1Gi

@@ -60,9 +60,56 @@ Set the repository Actions secret `RELEASE_PLEASE_TOKEN` to a token with
 uses it to create the PR, tag, and GitHub Release; using a separate token also
 allows the tag push to start the existing artifact publishing workflow.
 
-## Acceptance on a real cluster
+## Acceptance testing
+
+### Local Kind cluster
+
+Create the local acceptance environment with:
+
+```sh
+mise install
+mise exec -C . -- just acceptance-up
+```
+
+The command creates or reuses the `polaris-kubernetes-operator-acceptance` Kind cluster and selects its kubeconfig context. It installs the official Apache Polaris Helm chart (1.9.1) in `polaris`, the CloudNativePG operator chart (0.29.2) in `cnpg-system` with one PostgreSQL instance in `polaris`, and the RustFS Helm chart (1.0.7) in `rustfs-system`. The operator stays in `polaris-system`; acceptance resources and bootstrap Jobs use `polaris-acceptance`. It creates local credentials, uploads Iceberg metadata fixtures to RustFS, bootstraps the `POLARIS` realm, and waits for every acceptance resource to become Ready.
+
+The acceptance fixtures cover every operator custom resource kind: `PolarisConnection`, `PolarisCatalog`, `PolarisNamespace`, `PolarisPrincipal`, `PolarisPrincipalRole`, `PolarisPrincipalRoleBinding`, `PolarisCatalogRole`, `PolarisCatalogRoleBinding`, `PolarisCatalogRoleGrant`, `PolarisPolicy`, `PolarisPolicyBinding`, `PolarisGenericTable`, `PolarisTable`, and `PolarisView`. The connection opts into the beta Generic Table API, and RustFS bootstrap uploads Iceberg table and view metadata fixtures.
+
+For targeted runs, use the phase recipes: `acceptance-cluster`, `acceptance-secrets`, `acceptance-database`, `acceptance-storage`, `acceptance-polaris`, and `acceptance-operator`. Each runs only its own phase, so its prerequisites must already be ready. `acceptance-up` runs all phases in order: cluster, secrets, database, storage, Polaris, and operator.
+
+The setup is for local testing only and enables HTTP between cluster services. `polaris-admin` is in `polaris-acceptance`. RustFS credentials are copied to `polaris-acceptance`, `polaris`, and `rustfs-system`; the CNPG-generated `polaris-postgres-app` Secret stays in `polaris` and is copied to `polaris-acceptance` for the bootstrap Job.
+
+Inspect operator resources with `kubectl get -f test/acceptance/config/polaris-resources.yaml -n polaris-acceptance -o wide` or inspect the connection and catalog with `kubectl get polarisconnections,polariscatalogs -n polaris-acceptance`. Polaris APIs use port 8181; port 8182 is for health and metrics. Run each port-forward command in a separate terminal when you need access from the host:
+
+```sh
+mise exec -C . -- kubectl port-forward -n polaris svc/polaris 8181:8181
+mise exec -C . -- kubectl port-forward -n polaris svc/polaris-mgmt 8182:8182
+mise exec -C . -- kubectl port-forward -n rustfs-system svc/rustfs-svc 9000:9000 9001:9001
+```
+
+### Direct Polaris API queries
+
+After `acceptance-up`, run `acceptance-query` to open a temporary port-forward, read the admin credentials from `polaris-acceptance`, and print the authenticated API responses for all acceptance resources:
+
+```sh
+mise exec -C . -- just acceptance-query
+```
+
+The command uses `http://127.0.0.1:18181` for the temporary port-forward. Set `ACCEPTANCE_POLARIS_API_PORT` to change the local port. The `test/acceptance/query` executable itself defaults to the in-cluster URL `http://polaris.polaris.svc.cluster.local:8181`; use `--url` or `POLARIS_URL` when running it directly from the host.
+
+
+Delete the local cluster and its test credentials with:
+
+```sh
+mise exec -C . -- just acceptance-down
+```
+
+Set `ACCEPTANCE_KIND_CLUSTER` to use a different cluster name. Set `ACCEPTANCE_IMAGE`, `ACCEPTANCE_IMAGE_REPOSITORY`, and `ACCEPTANCE_IMAGE_TAG` together to change the local operator image. Polaris, CloudNativePG, and RustFS chart versions are pinned in `justfiles/acceptance.just`.
+
+### Existing cluster
 
 Confirm `kubectl config current-context` points to the intended cluster before installation. Install the chart using the instructions below, create the referenced Polaris Secret and a configured `PolarisConnection`, then inspect its status with `kubectl get polarisconnections -A` or run `mise exec -C . -- k9s` to inspect the active cluster. The k9s context comes from the current kubeconfig.
+
 
 ## Install the operator with Helm
 
@@ -149,6 +196,8 @@ Changing the referenced Secret revision or remote connection configuration sets 
 
 `spec.properties` must include `default-base-location`.
 Do not put credentials or tokens in catalog properties; use Polaris-managed storage configuration.
+
+For S3-compatible stores such as RustFS, `spec.storageConfigInfo` can set `endpoint`, `region`, and `pathStyleAccess`. Keep provider credentials in Polaris server configuration, not in the custom resource.
 
 Deleting a `PolarisCatalog` deletes the remote catalog.
 Polaris only allows deletion when the catalog is empty; a failed remote delete keeps the Kubernetes finalizer and reports `Ready=False`.
