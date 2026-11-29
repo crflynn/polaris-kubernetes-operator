@@ -44,6 +44,12 @@ labels:
   - name: kubernetes
     color: 006b75
     description: Kubernetes manifests, RBAC, and Kustomize configuration
+  - name: stale
+    color: ededed
+    description: Pull request has been inactive and is scheduled for automatic closure
+  - name: stale-exempt
+    color: d4c5f9
+    description: Exclude this pull request and its source branch from stale automation
 environments:
   - name: release
 

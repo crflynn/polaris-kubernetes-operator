@@ -105,6 +105,16 @@ mode and do not send write requests. The workflow checks out pull-request
 content only to read the manifest; it does not run pull-request code. Do not add
 pull-request actions or scripts to this workflow.
 
+## Stale pull requests and branches
+
+`.github/workflows/stale.yml` runs every Sunday at 02:17 UTC.
+It marks pull requests inactive for 60 days with the managed `stale` label.
+It closes them after a further 60 inactive days and deletes their source branches.
+The `stale-exempt` label excludes a pull request from this lifecycle; Renovate adds it to its pull requests.
+Standalone branches inactive for 60 days appear in the workflow run summary.
+The managed branch cleanup action deletes branches inactive for at least 120 days only when they have no open pull request and are not protected.
+Manual workflow dispatch runs in dry-run mode.
+
 ## Acceptance testing
 
 ### Local Kind cluster
