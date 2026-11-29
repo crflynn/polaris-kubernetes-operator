@@ -25,22 +25,26 @@ labels:
   - name: dependencies
     color: 0366d6
     description: Dependency updates for the operator or its development tools
-  - name: area/api
+  - name: "autorelease: pending"
+    color: ededed
+  - name: "autorelease: tagged"
+    color: ededed
+  - name: api
     color: 5319e7
     description: Custom resource API types, CRDs, and generated schemas
-  - name: area/controller
+  - name: controller
     color: 1d76db
     description: Reconciliation logic and Polaris API integration
-  - name: area/helm
+  - name: helm
     color: 0e8a16
     description: Helm chart templates, values, and packaging
-  - name: area/kubernetes
+  - name: kubernetes
     color: 006b75
     description: Kubernetes manifests, RBAC, and Kustomize configuration
-  - name: area/acceptance
+  - name: acceptance
     color: fbca04
     description: Acceptance tests and end-to-end test infrastructure
-  - name: area/automation
+  - name: automation
     color: c5def5
     description: CI, release automation, and development tooling
 environments:

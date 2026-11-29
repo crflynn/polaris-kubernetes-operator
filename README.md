@@ -93,9 +93,11 @@ Run the strict Renovate config validator locally with:
 
 The `labels` section manages declared repository labels and leaves omitted
 labels unchanged; set `state: absent` to delete a label. `.github/labeler.yml`
-maps changed files to documentation, dependency, and project-area labels. Its
+maps changed files to documentation, dependency, and project labels. Its
 workflow uses `pull_request_target` without checking out or running pull-request
 code, and grants its token only `contents: read` and `pull-requests: write`.
+The `autorelease: pending` and `autorelease: tagged` labels are used by
+Release Please, not by the path-based labeler.
 
 Set the repository Actions secret `REPOSITORY_SETTINGS_TOKEN` to a token with
 `Administration: write` and `Issues: write`. Pull-request previews use dry-run
