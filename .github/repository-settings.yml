@@ -12,37 +12,38 @@ repository:
   allow_squash_merge: true
   allow_update_branch: true
   delete_branch_on_merge: true
+# Keep managed labels alphabetized by name.
 labels:
-  - name: bug
-    color: d73a4a
-    description: Something isn't working
-  - name: enhancement
-    color: a2eeef
-    description: New feature or request
-  - name: documentation
-    color: 0075ca
-    description: Improvements or additions to documentation
-  - name: dependencies
-    color: 0366d6
-    description: Dependency updates for the operator or its development tools
+  - name: acceptance
+    color: fbca04
+    description: Acceptance tests and end-to-end test infrastructure
   - name: api
     color: 5319e7
     description: Custom resource API types, CRDs, and generated schemas
+  - name: automation
+    color: c5def5
+    description: CI, release automation, and development tooling
+  - name: bug
+    color: d73a4a
+    description: Something isn't working
   - name: controller
     color: 1d76db
     description: Reconciliation logic and Polaris API integration
+  - name: dependencies
+    color: 0366d6
+    description: Dependency updates for the operator or its development tools
+  - name: documentation
+    color: 0075ca
+    description: Improvements or additions to documentation
+  - name: enhancement
+    color: a2eeef
+    description: New feature or request
   - name: helm
     color: 0e8a16
     description: Helm chart templates, values, and packaging
   - name: kubernetes
     color: 006b75
     description: Kubernetes manifests, RBAC, and Kustomize configuration
-  - name: acceptance
-    color: fbca04
-    description: Acceptance tests and end-to-end test infrastructure
-  - name: automation
-    color: c5def5
-    description: CI, release automation, and development tooling
 environments:
   - name: release
 
