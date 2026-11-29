@@ -104,6 +104,8 @@ Set the repository Actions secret `REPOSITORY_SETTINGS_TOKEN` to a token with
 mode and do not send write requests. The workflow checks out pull-request
 content only to read the manifest; it does not run pull-request code. Do not add
 pull-request actions or scripts to this workflow.
+The main-branch apply writes declared labels, but the pull-request preview does not because it runs in dry-run mode.
+If the apply reports `403 Resource not accessible by personal access token` while creating a label, verify that the token has `Issues: write`, update the `REPOSITORY_SETTINGS_TOKEN` secret, and rerun the failed workflow run.
 
 ## Acceptance testing
 
