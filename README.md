@@ -99,6 +99,16 @@ code, and grants its token only `contents: read` and `pull-requests: write`.
 The `autorelease: pending` and `autorelease: tagged` labels are used by
 Release Please, not by the path-based labeler.
 
+`.github/workflows/stale.yml` runs daily at 02:17 UTC. It marks pull requests stale after 60 days without activity and closes them after 60 more days.
+The `stale` and `stale-exempt` labels are declared in `.github/repository-settings.yml`; apply `stale-exempt` to prevent automatic closure and branch cleanup.
+Closing a stale pull request deletes its source branch.
+
+The same workflow reports an unprotected branch only when it has no open pull request and no associated pull request labeled `stale-exempt`, starting after 60 days without activity.
+It deletes eligible branches after 120 days without activity and checks the branch and pull requests again before deletion.
+Manual workflow runs are dry runs: they do not mark or close pull requests or delete branches.
+Issues are not marked stale or closed.
+
+
 Set the repository Actions secret `REPOSITORY_SETTINGS_TOKEN` to a token with
 `Administration: write` and `Issues: write`. Pull-request previews use dry-run
 mode and do not send write requests. The workflow checks out pull-request

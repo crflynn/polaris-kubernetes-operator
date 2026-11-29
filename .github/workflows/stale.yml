@@ -1,0 +1,142 @@
+name: Stale pull requests and branches
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: stale-automation
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  stale-pull-requests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Mark and close stale pull requests
+        uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          days-before-stale: 60
+          days-before-close: 60
+          days-before-issue-stale: -1
+          days-before-issue-close: -1
+          stale-pr-label: stale
+          exempt-pr-labels: stale-exempt
+          stale-pr-message: This pull request has been inactive for 60 days. It will close and its source branch will be deleted after 60 more inactive days. Add the `stale-exempt` label to prevent automatic closure.
+          close-pr-message: Closing this pull request after 120 days without activity. Its source branch will be deleted.
+          delete-branch: true
+          debug-only: ${{ github.event_name == 'workflow_dispatch' }}
+
+  cleanup-stale-branches:
+    needs: stale-pull-requests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Report and remove stale branches
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const fullName = `${owner}/${repo}`.toLowerCase();
+            const dryRun = context.eventName === "workflow_dispatch";
+            const now = Date.now();
+            const day = 24 * 60 * 60 * 1000;
+            const staleDays = 60;
+            const deleteDays = 120;
+            const repoResponse = await github.rest.repos.get({ owner, repo });
+            const [branches, pullRequests] = await Promise.all([
+              github.paginate(github.rest.repos.listBranches, { owner, repo, per_page: 100 }),
+              github.paginate(github.rest.pulls.list, { owner, repo, state: "all", per_page: 100 }),
+            ]);
+            const stale = [];
+            const deleted = [];
+            const skipped = [];
+
+            const relatedPullRequests = (branchName, prs) => prs.filter((pr) =>
+              pr.head.repo?.full_name.toLowerCase() === fullName && pr.head.ref === branchName
+            );
+            const isExempt = (pr) => pr.labels.some((label) => label.name.toLowerCase() === "stale-exempt");
+            const lastActivity = (branch, prs) => Math.max(
+              Date.parse(branch.commit.commit.committer.date),
+              ...prs.map((pr) => Date.parse(pr.updated_at))
+            );
+            const ageInDays = (timestamp) => Math.floor((now - timestamp) / day);
+            const describe = (name, age) => `\`${name.replaceAll("`", "\\`")}\` — ${age} days inactive`;
+
+            for (const branch of branches) {
+              if (branch.name === repoResponse.data.default_branch || branch.protected) continue;
+
+              const prs = relatedPullRequests(branch.name, pullRequests);
+              if (prs.some((pr) => pr.state === "open") || prs.some(isExempt)) continue;
+
+              const age = ageInDays(lastActivity(branch, prs));
+              if (age < staleDays) continue;
+              if (age < deleteDays) {
+                stale.push(describe(branch.name, age));
+                continue;
+              }
+              if (dryRun) {
+                deleted.push(`Would delete ${describe(branch.name, age)}`);
+                continue;
+              }
+
+              let current;
+              try {
+                current = await github.rest.repos.getBranch({ owner, repo, branch: branch.name });
+              } catch (error) {
+                if (error.status === 404) {
+                  skipped.push(`Already absent: \`${branch.name}\``);
+                  continue;
+                }
+                throw error;
+              }
+              if (current.data.protected || current.data.commit.sha !== branch.commit.sha) {
+                skipped.push(`Changed or protected during cleanup: \`${branch.name}\``);
+                continue;
+              }
+
+              const latestPrs = await github.paginate(github.rest.pulls.list, {
+                owner,
+                repo,
+                state: "all",
+                head: `${owner}:${branch.name}`,
+                per_page: 100,
+              });
+              if (latestPrs.some((pr) => pr.state === "open") || latestPrs.some(isExempt)) {
+                skipped.push(`Associated with an open or exempt PR: \`${branch.name}\``);
+                continue;
+              }
+
+              const latestAge = ageInDays(lastActivity(current.data, latestPrs));
+              if (latestAge < deleteDays) {
+                stale.push(describe(branch.name, latestAge));
+                continue;
+              }
+
+              await github.rest.git.deleteRef({ owner, repo, ref: `heads/${branch.name}` });
+              deleted.push(describe(branch.name, latestAge));
+            }
+
+            const addList = (title, entries) => {
+              core.summary.addHeading(title);
+              if (entries.length === 0) core.summary.addParagraph("None.");
+              else core.summary.addList(entries);
+            };
+
+            core.summary.addHeading("Stale branch cleanup");
+            core.summary.addParagraph(dryRun ? "Manual run: dry run; no branches were deleted." : "Scheduled run: eligible branches older than 120 days were deleted.");
+            addList("Inactive for 60–119 days", stale);
+            addList(dryRun ? "Would delete at 120+ days" : "Deleted at 120+ days", deleted);
+            addList("Skipped during cleanup", skipped);
+            await core.summary.write();

@@ -43,6 +43,12 @@ labels:
   - name: automation
     color: c5def5
     description: CI, release automation, and development tooling
+  - name: stale
+    color: ededed
+    description: Pull requests with 60 days of inactivity
+  - name: stale-exempt
+    color: cfd3d7
+    description: Exempt a pull request from automatic stale closure and branch cleanup
 environments:
   - name: release
 
