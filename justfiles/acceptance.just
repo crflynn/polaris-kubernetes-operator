@@ -11,12 +11,8 @@ acceptance-polaris-chart-version := "1.9.1"
 acceptance-polaris-version := acceptance-polaris-chart-version
 acceptance-rustfs-chart-version := "1.0.7"
 
-# Delete the persistent local acceptance Kind cluster.
-acceptance-down:
-    "{{kind}}" delete cluster --name "{{acceptance-kind-cluster}}"
-
-# Build and deploy the operator with Polaris, CloudNativePG PostgreSQL, and RustFS in Kind.
-acceptance-up:
+# Create the Kind cluster, prepare the namespace, build/load the operator image, and add chart repos.
+acceptance-cluster:
     @command -v "{{kind}}" >/dev/null 2>&1 || { echo "Kind is not installed. Run mise install."; exit 1; }
     @command -v openssl >/dev/null 2>&1 || { echo "OpenSSL is required to generate local test credentials."; exit 1; }
     @clusters="$("{{kind}}" get clusters)"; \
@@ -37,6 +33,9 @@ acceptance-up:
     "{{helm}}" repo add polaris https://downloads.apache.org/polaris/helm-chart --force-update
     "{{helm}}" repo add rustfs https://charts.rustfs.com --force-update
     "{{helm}}" repo update
+
+# Install CloudNativePG and prepare the Polaris PostgreSQL database/schema.
+acceptance-database:
     "{{helm}}" upgrade --install cnpg-operator cnpg/cloudnative-pg \
         --version "{{acceptance-cnpg-chart-version}}" --namespace cnpg-system --create-namespace \
         --wait --timeout=5m
@@ -47,36 +46,33 @@ acceptance-up:
     "{{kubectl}}" exec --namespace "{{acceptance-namespace}}" polaris-postgres-1 -- \
         psql -U postgres -d polaris \
         -c 'CREATE SCHEMA IF NOT EXISTS POLARIS_SCHEMA AUTHORIZATION polaris;'
-    @set -e; \
-    if ! "{{kubectl}}" get secret polaris-storage --namespace "{{acceptance-namespace}}" >/dev/null 2>&1; then \
-        access_key="$$(openssl rand -hex 16)"; \
-        secret_key="$$(openssl rand -hex 32)"; \
-        "{{kubectl}}" create secret generic polaris-storage --namespace "{{acceptance-namespace}}" \
-            --from-literal=RUSTFS_ACCESS_KEY="$$access_key" \
-            --from-literal=RUSTFS_SECRET_KEY="$$secret_key" \
-            --from-literal=AWS_ACCESS_KEY_ID="$$access_key" \
-            --from-literal=AWS_SECRET_ACCESS_KEY="$$secret_key"; \
-    fi
-    @set -e; \
-    if ! "{{kubectl}}" get secret polaris-admin --namespace "{{acceptance-namespace}}" >/dev/null 2>&1; then \
-        client_secret="$$(openssl rand -hex 32)"; \
-        "{{kubectl}}" create secret generic polaris-admin --namespace "{{acceptance-namespace}}" \
-            --from-literal=client-id=acceptance-admin \
-            --from-literal=client-secret="$$client_secret"; \
-    fi
-    "{{helm}}" upgrade --install rustfs rustfs/rustfs \
-        --version "{{acceptance-rustfs-chart-version}}" --namespace "{{acceptance-namespace}}" \
-        --set fullnameOverride=rustfs \
-        --set image.rustfs.tag="{{acceptance-rustfs-chart-version}}" \
-        --set mode.standalone.enabled=true --set mode.distributed.enabled=false \
-        --set secret.existingSecret=polaris-storage \
-        --set storageclass.name=standard \
-        --set storageclass.dataStorageSize=1Gi --set storageclass.logStorageSize=256Mi \
-        --wait --timeout=5m
-    "{{kubectl}}" delete job rustfs-bootstrap --namespace "{{acceptance-namespace}}" --ignore-not-found=true
-    "{{kubectl}}" apply --namespace "{{acceptance-namespace}}" -f config/acceptance/rustfs-bootstrap.yaml
-    "{{kubectl}}" wait --for=condition=Complete job/rustfs-bootstrap \
-        --namespace "{{acceptance-namespace}}" --timeout=3m
+
+# Delete the persistent local acceptance Kind cluster.
+acceptance-down:
+    "{{kind}}" delete cluster --name "{{acceptance-kind-cluster}}"
+
+# Deploy the operator from this checkout and wait for its Polaris resources.
+acceptance-operator:
+    "{{helm}}" upgrade --install "{{acceptance-operator-release}}" charts/polaris-kubernetes-operator \
+        --namespace "{{acceptance-namespace}}" \
+        --set image.repository="{{acceptance-image-repository}}" \
+        --set image.tag="{{acceptance-image-tag}}" --set image.pullPolicy=IfNotPresent \
+        --set allowInsecureHTTP=true \
+        --set-string 'allowedHosts[0]=polaris.polaris-system.svc.cluster.local:8181' \
+        --wait --timeout=3m
+    "{{kubectl}}" rollout restart deployment --namespace "{{acceptance-namespace}}" \
+        --selector "app.kubernetes.io/instance={{acceptance-operator-release}}"
+    "{{kubectl}}" rollout status deployment --namespace "{{acceptance-namespace}}" \
+        --selector "app.kubernetes.io/instance={{acceptance-operator-release}}" --timeout=3m
+    "{{kubectl}}" apply --namespace "{{acceptance-namespace}}" -f config/acceptance/polaris-connection.yaml
+    "{{kubectl}}" apply --namespace "{{acceptance-namespace}}" -f config/acceptance/polaris-catalog.yaml
+    "{{kubectl}}" wait --for=condition=Ready polarisconnection/polaris \
+        --namespace "{{acceptance-namespace}}" --timeout=5m
+    "{{kubectl}}" wait --for=condition=Ready polariscatalog/acceptance-warehouse \
+        --namespace "{{acceptance-namespace}}" --timeout=5m
+
+# Bootstrap the POLARIS realm and install the official Polaris Helm chart.
+acceptance-polaris:
     "{{kubectl}}" delete job polaris-bootstrap --namespace "{{acceptance-namespace}}" --ignore-not-found=true
     "{{kubectl}}" apply --namespace "{{acceptance-namespace}}" -f config/acceptance/polaris-bootstrap.yaml
     "{{kubectl}}" wait --for=condition=Complete job/polaris-bootstrap \
@@ -95,20 +91,42 @@ acceptance-up:
         --set storage.secret.awsSecretAccessKey=AWS_SECRET_ACCESS_KEY \
         --set serviceMonitor.enabled=false \
         --wait --timeout=10m
-    "{{helm}}" upgrade --install "{{acceptance-operator-release}}" charts/polaris-kubernetes-operator \
-        --namespace "{{acceptance-namespace}}" \
-        --set image.repository="{{acceptance-image-repository}}" \
-        --set image.tag="{{acceptance-image-tag}}" --set image.pullPolicy=IfNotPresent \
-        --set allowInsecureHTTP=true \
-        --set-string 'allowedHosts[0]=polaris.polaris-system.svc.cluster.local:8181' \
-        --wait --timeout=3m
-    "{{kubectl}}" rollout restart deployment --namespace "{{acceptance-namespace}}" \
-        --selector "app.kubernetes.io/instance={{acceptance-operator-release}}"
-    "{{kubectl}}" rollout status deployment --namespace "{{acceptance-namespace}}" \
-        --selector "app.kubernetes.io/instance={{acceptance-operator-release}}" --timeout=3m
-    "{{kubectl}}" apply --namespace "{{acceptance-namespace}}" -f config/acceptance/polaris-connection.yaml
-    "{{kubectl}}" apply --namespace "{{acceptance-namespace}}" -f config/acceptance/polaris-catalog.yaml
-    "{{kubectl}}" wait --for=condition=Ready polarisconnection/polaris \
-        --namespace "{{acceptance-namespace}}" --timeout=5m
-    "{{kubectl}}" wait --for=condition=Ready polariscatalog/acceptance-warehouse \
-        --namespace "{{acceptance-namespace}}" --timeout=5m
+
+# Create the local Polaris and RustFS credentials.
+acceptance-secrets:
+    @set -e; \
+    if ! "{{kubectl}}" get secret polaris-storage --namespace "{{acceptance-namespace}}" >/dev/null 2>&1; then \
+        access_key="$$(openssl rand -hex 16)"; \
+        secret_key="$$(openssl rand -hex 32)"; \
+        "{{kubectl}}" create secret generic polaris-storage --namespace "{{acceptance-namespace}}" \
+            --from-literal=RUSTFS_ACCESS_KEY="$$access_key" \
+            --from-literal=RUSTFS_SECRET_KEY="$$secret_key" \
+            --from-literal=AWS_ACCESS_KEY_ID="$$access_key" \
+            --from-literal=AWS_SECRET_ACCESS_KEY="$$secret_key"; \
+    fi
+    @set -e; \
+    if ! "{{kubectl}}" get secret polaris-admin --namespace "{{acceptance-namespace}}" >/dev/null 2>&1; then \
+        client_secret="$$(openssl rand -hex 32)"; \
+        "{{kubectl}}" create secret generic polaris-admin --namespace "{{acceptance-namespace}}" \
+            --from-literal=client-id=acceptance-admin \
+            --from-literal=client-secret="$$client_secret"; \
+    fi
+
+# Install RustFS and create the acceptance bucket.
+acceptance-storage:
+    "{{helm}}" upgrade --install rustfs rustfs/rustfs \
+        --version "{{acceptance-rustfs-chart-version}}" --namespace "{{acceptance-namespace}}" \
+        --set fullnameOverride=rustfs \
+        --set image.rustfs.tag="{{acceptance-rustfs-chart-version}}" \
+        --set mode.standalone.enabled=true --set mode.distributed.enabled=false \
+        --set secret.existingSecret=polaris-storage \
+        --set storageclass.name=standard \
+        --set storageclass.dataStorageSize=1Gi --set storageclass.logStorageSize=256Mi \
+        --wait --timeout=5m
+    "{{kubectl}}" delete job rustfs-bootstrap --namespace "{{acceptance-namespace}}" --ignore-not-found=true
+    "{{kubectl}}" apply --namespace "{{acceptance-namespace}}" -f config/acceptance/rustfs-bootstrap.yaml
+    "{{kubectl}}" wait --for=condition=Complete job/rustfs-bootstrap \
+        --namespace "{{acceptance-namespace}}" --timeout=3m
+
+# Build and deploy the complete local acceptance stack.
+acceptance-up: acceptance-cluster acceptance-secrets acceptance-database acceptance-storage acceptance-polaris acceptance-operator

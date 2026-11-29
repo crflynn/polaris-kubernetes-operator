@@ -73,6 +73,8 @@ mise exec -C . -- just acceptance-up
 
 The command creates or reuses the `polaris-kubernetes-operator-acceptance` Kind cluster and selects its kubeconfig context. It installs the official Apache Polaris Helm chart (1.9.1), CloudNativePG operator chart (0.29.2) with one PostgreSQL instance, and the RustFS Helm chart (1.0.7) in standalone mode. It creates random local credentials in Kubernetes Secrets, runs Jobs to create the `polaris-acceptance` bucket and bootstrap the `POLARIS` realm, builds and deploys the operator from this checkout, and waits for a ready `PolarisConnection` and RustFS-backed `PolarisCatalog`.
 
+For targeted runs, use the phase recipes: `acceptance-cluster`, `acceptance-secrets`, `acceptance-database`, `acceptance-storage`, `acceptance-polaris`, and `acceptance-operator`. Each runs only its own phase, so its prerequisites must already be ready. `acceptance-up` runs all phases in order: cluster, secrets, database, storage, Polaris, and operator.
+
 The setup is for local testing only. It enables HTTP between cluster services and stores generated credentials in the Kind cluster. The connection secret is `polaris-admin`; RustFS credentials are in `polaris-storage`.
 
 Inspect resources with `kubectl get polarisconnections,polariscatalogs -n polaris-system` or `mise exec -C . -- k9s`. Polaris APIs use port 8181; port 8182 is for health and metrics. Run each port-forward command in a separate terminal when you need access from the host:
