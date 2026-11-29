@@ -73,6 +73,20 @@ not only `crflynn`. The `apply-settings.yml` workflow previews manifest changes
 on pull requests and applies the trusted default-branch version after a push
 to `main`.
 
+Renovate is configured in `renovate.json5` to use Conventional Commit type
+`chore` for all PR titles and commits. It checks for updates Saturday and Sunday
+(UTC), pins GitHub Actions to commit SHAs, and automerges minor and patch updates
+only during the weekend window after required checks pass. Renovate performs
+the merge itself rather than using GitHub's native auto-merge, so a weekday-ready
+PR waits until the weekend. The `main` ruleset's required review must also pass.
+The Dependency Dashboard is enabled.
+
+The configuration has strict CI validation on pull requests and pushes to `main`
+when `renovate.json5` changes.
+
+Run the strict Renovate config validator locally with:
+`mise exec -C . -- just renovate-config-validate`.
+
 Set the repository Actions secret `REPOSITORY_SETTINGS_TOKEN` to a token with
 `Administration: write`. Pull-request previews use dry-run mode and do not
 send write requests. The workflow checks out pull-request content only to read

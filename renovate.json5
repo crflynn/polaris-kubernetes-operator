@@ -1,0 +1,67 @@
+{
+  // Renovate configuration JSON Schema: https://docs.renovatebot.com/renovate-schema.json
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+
+  // Preset reference: https://docs.renovatebot.com/presets-config/#configrecommended
+  // Digest pinning preset: https://docs.renovatebot.com/presets-helpers/#helperspingithubactiondigests
+  // Chore type for every semantic PR: https://docs.renovatebot.com/semantic-commits/#changing-the-semantic-commit-type
+  extends: [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    ":semanticCommitTypeAll(chore)",
+  ],
+
+  // Force semantic commit messages and PR titles: https://docs.renovatebot.com/semantic-commits/#manually-enabling-or-disabling-semantic-commits
+  semanticCommits: "enabled",
+
+  // Keep the dependency dashboard enabled: https://docs.renovatebot.com/configuration-options/#dependencydashboard
+  dependencyDashboard: {
+    enabled: true, // https://docs.renovatebot.com/configuration-options/#dependencydashboard
+  },
+
+  // Interpret schedules in UTC: https://docs.renovatebot.com/configuration-options/#timezone
+  timezone: "UTC",
+
+  // Check for updates on Saturday and Sunday: https://docs.renovatebot.com/key-concepts/scheduling/
+  schedule: ["* * * * 0,6"],
+
+  // Per-update behavior: https://docs.renovatebot.com/configuration-options/#packagerules
+  packageRules: [
+    {
+      // Rule description: https://docs.renovatebot.com/configuration-options/#description
+      description: "Automerge minor and patch updates on weekends after required checks pass",
+      // Update types selected for this rule: https://docs.renovatebot.com/configuration-options/#matchupdatetypes
+      matchUpdateTypes: ["minor", "patch"],
+      // Enable automerge: https://docs.renovatebot.com/configuration-options/#automerge
+      automerge: true,
+      // Restrict merge time to weekends: https://docs.renovatebot.com/configuration-options/#automergeschedule
+      automergeSchedule: ["* * * * 0,6"],
+      // Let Renovate merge during the schedule, not GitHub auto-merge: https://docs.renovatebot.com/configuration-options/#platformautomerge
+      platformAutomerge: false,
+    },
+    {
+      // Match Go module updates: https://docs.renovatebot.com/configuration-options/#matchmanagers
+      matchManagers: ["gomod"],
+      // Group minor and patch updates: https://docs.renovatebot.com/configuration-options/#matchupdatetypes
+      matchUpdateTypes: ["minor", "patch"],
+      // Group name shown for these updates: https://docs.renovatebot.com/configuration-options/#groupname
+      groupName: "Go dependencies",
+    },
+    {
+      // Match mise tool updates: https://docs.renovatebot.com/configuration-options/#matchmanagers
+      matchManagers: ["mise"],
+      // Group minor and patch updates: https://docs.renovatebot.com/configuration-options/#matchupdatetypes
+      matchUpdateTypes: ["minor", "patch"],
+      // Group name shown for these updates: https://docs.renovatebot.com/configuration-options/#groupname
+      groupName: "mise tools",
+    },
+    {
+      // Match GitHub Actions updates: https://docs.renovatebot.com/configuration-options/#matchmanagers
+      matchManagers: ["github-actions"],
+      // Group minor and patch updates: https://docs.renovatebot.com/configuration-options/#matchupdatetypes
+      matchUpdateTypes: ["minor", "patch"],
+      // Group name shown for these updates: https://docs.renovatebot.com/configuration-options/#groupname
+      groupName: "GitHub Actions",
+    },
+  ],
+}
