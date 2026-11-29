@@ -64,13 +64,14 @@ allows the tag push to start the existing artifact publishing workflow.
 
 `.github/repository-settings.yml` declares repository settings, the `release`
 environment, and an active ruleset for `main`. The ruleset requires pull
-requests and allows only squash merges. It also requires successful tests,
-lint, E2E, artifact and commit-message checks, resolved review threads, and
-linear history. It blocks branch deletion and force pushes. It does not
-require an approving review, so the current single-collaborator repository
-can merge after checks pass. The `apply-settings.yml` workflow previews
-manifest changes on pull requests and applies the trusted default-branch
-version after a push to `main`.
+requests and allows only squash merges. It requires one approving review and
+successful tests, lint, E2E, artifact and commit-message checks. Review threads
+must be resolved, history must be linear, and branch deletion and force pushes
+are blocked. The repository-admin bypass permits administrators to bypass the
+ruleset through a pull request; it applies to all repository administrators,
+not only `crflynn`. The `apply-settings.yml` workflow previews manifest changes
+on pull requests and applies the trusted default-branch version after a push
+to `main`.
 
 Set the repository Actions secret `REPOSITORY_SETTINGS_TOKEN` to a token with
 `Administration: write`. Pull-request previews use dry-run mode and do not
