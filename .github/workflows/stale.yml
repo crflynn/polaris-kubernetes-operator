@@ -1,0 +1,84 @@
+name: Stale pull requests and branches
+
+on:
+  schedule:
+    - cron: "17 2 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: stale-automation
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  stale-pull-requests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: write
+      issues: read
+      pull-requests: write
+    steps:
+      - name: Mark and close stale pull requests
+        uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          days-before-stale: 60
+          days-before-close: 60
+          days-before-issue-stale: -1
+          days-before-issue-close: -1
+          stale-pr-label: stale
+          exempt-pr-labels: stale-exempt
+          stale-pr-message: This pull request has been inactive for 60 days. It will close and its source branch will be deleted after 60 more inactive days. Add the `stale-exempt` label to prevent automatic closure.
+          close-pr-message: Closing this pull request after 120 days without activity. Its source branch will be deleted.
+          delete-branch: true
+          debug-only: ${{ github.event_name == 'workflow_dispatch' }}
+
+  cleanup-stale-branches:
+    needs: stale-pull-requests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: read
+      pull-requests: read
+    steps:
+      - name: Find and remove stale branches
+        id: stale-branches
+        uses: crs-k/stale-branches@138918e25f06d439bf76db5305a591d8a3c03678 # v10.0.0
+        with:
+          repo-token: ${{ github.token }}
+          days-before-stale: 60
+          days-before-delete: 120
+          compare-branches: save
+          pr-check: true
+          dry-run: ${{ github.event_name == 'workflow_dispatch' }}
+          ignore-issue-interaction: true
+      - name: Add branch cleanup summary
+        if: always()
+        env:
+          STALE_BRANCHES: ${{ steps.stale-branches.outputs.stale-branches }}
+          DELETED_BRANCHES: ${{ steps.stale-branches.outputs.deleted-branches }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          {
+            printf '## Stale branch cleanup\n\n'
+            if [[ "$DRY_RUN" == "true" ]]; then
+              printf 'Manual run; dry-run enabled, so no branches were deleted.\n\n'
+            else
+              printf 'Scheduled run completed.\n\n'
+            fi
+            printf '### Stale branches (60+ days)\n'
+            if [[ -n "$STALE_BRANCHES" && "$STALE_BRANCHES" != "[]" ]]; then
+              jq -r '.[] | "- " + @json' <<< "$STALE_BRANCHES"
+            else
+              printf 'None.\n'
+            fi
+            printf '\n### Deleted branches (120+ days)\n'
+            if [[ -n "$DELETED_BRANCHES" && "$DELETED_BRANCHES" != "[]" ]]; then
+              jq -r '.[] | "- " + @json' <<< "$DELETED_BRANCHES"
+            else
+              printf 'None.\n'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
