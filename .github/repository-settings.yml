@@ -25,11 +25,6 @@ labels:
   - name: dependencies
     color: 0366d6
     description: Dependency updates for the operator or its development tools
-  # Release Please uses these labels to mark pending and tagged releases.
-  - name: "autorelease: pending"
-    color: ededed
-  - name: "autorelease: tagged"
-    color: ededed
   - name: api
     color: 5319e7
     description: Custom resource API types, CRDs, and generated schemas
