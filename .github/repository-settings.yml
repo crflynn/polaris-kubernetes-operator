@@ -1,0 +1,16 @@
+repository:
+  description: Kubernetes operator for Polaris policy management
+  visibility: public
+  default_branch: main
+  has_issues: true
+  has_projects: false
+  has_wiki: false
+  has_discussions: false
+  has_downloads: false
+  allow_merge_commit: false
+  allow_rebase_merge: false
+  allow_squash_merge: true
+  allow_update_branch: true
+  delete_branch_on_merge: true
+environments:
+  - name: release
