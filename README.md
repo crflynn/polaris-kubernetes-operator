@@ -79,7 +79,7 @@ For targeted runs, use the phase recipes: `acceptance-cluster`, `acceptance-secr
 
 The setup is for local testing only and enables HTTP between cluster services. `polaris-admin` is in `polaris-acceptance`. RustFS credentials are copied to `polaris-acceptance`, `polaris`, and `rustfs-system`; the CNPG-generated `polaris-postgres-app` Secret stays in `polaris` and is copied to `polaris-acceptance` for the bootstrap Job.
 
-Inspect operator resources with `kubectl get -f config/acceptance/polaris-resources.yaml -n polaris-acceptance -o wide` or inspect the connection and catalog with `kubectl get polarisconnections,polariscatalogs -n polaris-acceptance`. Polaris APIs use port 8181; port 8182 is for health and metrics. Run each port-forward command in a separate terminal when you need access from the host:
+Inspect operator resources with `kubectl get -f test/acceptance/config/polaris-resources.yaml -n polaris-acceptance -o wide` or inspect the connection and catalog with `kubectl get polarisconnections,polariscatalogs -n polaris-acceptance`. Polaris APIs use port 8181; port 8182 is for health and metrics. Run each port-forward command in a separate terminal when you need access from the host:
 
 ```sh
 mise exec -C . -- kubectl port-forward -n polaris svc/polaris 8181:8181
@@ -95,7 +95,7 @@ After `acceptance-up`, run `acceptance-query` to open a temporary port-forward, 
 mise exec -C . -- just acceptance-query
 ```
 
-The command uses `http://127.0.0.1:18181` for the temporary port-forward. Set `ACCEPTANCE_POLARIS_API_PORT` to change the local port. The `cmd/acceptance-query` executable itself defaults to the in-cluster URL `http://polaris.polaris.svc.cluster.local:8181`; use `--url` or `POLARIS_URL` when running it directly from the host.
+The command uses `http://127.0.0.1:18181` for the temporary port-forward. Set `ACCEPTANCE_POLARIS_API_PORT` to change the local port. The `test/acceptance/query` executable itself defaults to the in-cluster URL `http://polaris.polaris.svc.cluster.local:8181`; use `--url` or `POLARIS_URL` when running it directly from the host.
 
 
 Delete the local cluster and its test credentials with:

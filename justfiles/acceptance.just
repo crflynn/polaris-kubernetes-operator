@@ -47,7 +47,7 @@ acceptance-database:
         --version "{{acceptance-cnpg-chart-version}}" --namespace "{{acceptance-cnpg-namespace}}" --create-namespace \
         --wait --timeout=5m
     "{{kubectl}}" wait --for=condition=Established crd/clusters.postgresql.cnpg.io --timeout=2m
-    "{{kubectl}}" apply --namespace "{{acceptance-polaris-namespace}}" -f config/acceptance/postgres.yaml
+    "{{kubectl}}" apply --namespace "{{acceptance-polaris-namespace}}" -f test/acceptance/config/postgres.yaml
     "{{kubectl}}" wait --for=condition=Ready cluster/polaris-postgres \
         --namespace "{{acceptance-polaris-namespace}}" --timeout=5m
     "{{kubectl}}" exec --namespace "{{acceptance-polaris-namespace}}" polaris-postgres-1 -- \
@@ -78,20 +78,20 @@ acceptance-operator:
         --selector "app.kubernetes.io/instance={{acceptance-operator-release}}"
     "{{kubectl}}" rollout status deployment --namespace "{{acceptance-operator-namespace}}" \
         --selector "app.kubernetes.io/instance={{acceptance-operator-release}}" --timeout=3m
-    "{{kubectl}}" apply --namespace "{{acceptance-namespace}}" -f config/acceptance/polaris-connection.yaml
-    "{{kubectl}}" apply --namespace "{{acceptance-namespace}}" -f config/acceptance/polaris-catalog.yaml
+    "{{kubectl}}" apply --namespace "{{acceptance-namespace}}" -f test/acceptance/config/polaris-connection.yaml
+    "{{kubectl}}" apply --namespace "{{acceptance-namespace}}" -f test/acceptance/config/polaris-catalog.yaml
     "{{kubectl}}" wait --for=condition=Ready polarisconnection/polaris \
         --namespace "{{acceptance-namespace}}" --timeout=5m
     "{{kubectl}}" wait --for=condition=Ready polariscatalog/acceptance-warehouse \
         --namespace "{{acceptance-namespace}}" --timeout=5m
-    "{{kubectl}}" apply --namespace "{{acceptance-namespace}}" -f config/acceptance/polaris-resources.yaml
+    "{{kubectl}}" apply --namespace "{{acceptance-namespace}}" -f test/acceptance/config/polaris-resources.yaml
     "{{kubectl}}" wait --for=condition=Ready --namespace "{{acceptance-namespace}}" \
-        --timeout=5m -f config/acceptance/polaris-resources.yaml
+        --timeout=5m -f test/acceptance/config/polaris-resources.yaml
 
 # Bootstrap the POLARIS realm and install the official Polaris Helm chart.
 acceptance-polaris:
     "{{kubectl}}" delete job polaris-bootstrap --namespace "{{acceptance-namespace}}" --ignore-not-found=true
-    "{{kubectl}}" apply --namespace "{{acceptance-namespace}}" -f config/acceptance/polaris-bootstrap.yaml
+    "{{kubectl}}" apply --namespace "{{acceptance-namespace}}" -f test/acceptance/config/polaris-bootstrap.yaml
     "{{kubectl}}" wait --for=condition=Complete job/polaris-bootstrap \
         --namespace "{{acceptance-namespace}}" --timeout=5m
     "{{helm}}" upgrade --install polaris polaris/polaris \
@@ -132,7 +132,7 @@ acceptance-query:
         sleep 0.2; \
     done; \
     POLARIS_CLIENT_ID="$client_id" POLARIS_CLIENT_SECRET="$client_secret" \
-        mise exec -C . -- go run ./cmd/acceptance-query \
+        mise exec -C . -- go run ./test/acceptance/query \
             --url "http://127.0.0.1:{{acceptance-polaris-api-port}}"
 
 # Create the local Polaris and RustFS credentials.
@@ -175,11 +175,11 @@ acceptance-storage:
         --wait --timeout=5m
     "{{kubectl}}" create configmap polaris-acceptance-iceberg-metadata \
         --namespace "{{acceptance-namespace}}" \
-        --from-file=iceberg-table-metadata.json=config/acceptance/iceberg-table-metadata.json \
-        --from-file=iceberg-view-metadata.json=config/acceptance/iceberg-view-metadata.json \
+        --from-file=iceberg-table-metadata.json=test/acceptance/config/iceberg-table-metadata.json \
+        --from-file=iceberg-view-metadata.json=test/acceptance/config/iceberg-view-metadata.json \
         --dry-run=client -o yaml | "{{kubectl}}" apply -f -
     "{{kubectl}}" delete job rustfs-bootstrap --namespace "{{acceptance-namespace}}" --ignore-not-found=true
-    "{{kubectl}}" apply --namespace "{{acceptance-namespace}}" -f config/acceptance/rustfs-bootstrap.yaml
+    "{{kubectl}}" apply --namespace "{{acceptance-namespace}}" -f test/acceptance/config/rustfs-bootstrap.yaml
     "{{kubectl}}" wait --for=condition=Complete job/rustfs-bootstrap \
         --namespace "{{acceptance-namespace}}" --timeout=3m
 
