@@ -31,3 +31,4 @@ go.work
 *.kubeconfig
 
 dist/charts/
+.worktrees/

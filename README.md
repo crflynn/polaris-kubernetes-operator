@@ -60,6 +60,25 @@ Set the repository Actions secret `RELEASE_PLEASE_TOKEN` to a token with
 uses it to create the PR, tag, and GitHub Release; using a separate token also
 allows the tag push to start the existing artifact publishing workflow.
 
+## GitHub repository settings
+
+`.github/repository-settings.yml` declares repository settings, the `release`
+environment, and an active ruleset for `main`. The ruleset requires pull
+requests and allows only squash merges. It requires one approving review and
+successful tests, lint, E2E, artifact and commit-message checks. Review threads
+must be resolved, history must be linear, and branch deletion and force pushes
+are blocked. The repository-admin bypass permits administrators to bypass the
+ruleset through a pull request; it applies to all repository administrators,
+not only `crflynn`. The `apply-settings.yml` workflow previews manifest changes
+on pull requests and applies the trusted default-branch version after a push
+to `main`.
+
+Set the repository Actions secret `REPOSITORY_SETTINGS_TOKEN` to a token with
+`Administration: write`. Pull-request previews use dry-run mode and do not
+send write requests. The workflow checks out pull-request content only to read
+the manifest; it does not run pull-request code. Do not add pull-request
+actions or scripts to this workflow.
+
 ## Acceptance testing
 
 ### Local Kind cluster
