@@ -77,9 +77,13 @@ Renovate is configured in `renovate.json5` to use Conventional Commit type
 `chore` for all PR titles and commits. It checks for updates Saturday and Sunday
 (UTC), pins GitHub Actions to commit SHAs, and automerges minor and patch updates
 only during the weekend window after required checks pass. Renovate performs
-the merge itself rather than using GitHub's native auto-merge, so a weekday-ready
-PR waits until the weekend. The `main` ruleset's required review must also pass.
-The Dependency Dashboard is enabled.
+the merge itself rather than using GitHub's native auto-merge.
+
+The Renovate GitHub App (ID 2740) has pull-request-only bypass access to the
+`main` ruleset. It can bypass any rule for its PRs, including required reviews
+and status checks, but it cannot push directly to `main`. Renovate's configured
+automerge policy still waits for checks and limits automatic merges to minor and
+patch updates during the weekend window. The Dependency Dashboard is enabled.
 
 The configuration has strict CI validation on pull requests and pushes to `main`
 when `renovate.json5` changes.
