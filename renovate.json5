@@ -14,6 +14,9 @@
   // Force semantic commit messages and PR titles: https://docs.renovatebot.com/semantic-commits/#manually-enabling-or-disabling-semantic-commits
   semanticCommits: "enabled",
 
+  // Keep Renovate pull requests out of stale automation: https://docs.renovatebot.com/configuration-options/#addlabels
+  addLabels: ["stale-exempt"],
+
   // Keep the dependency dashboard enabled: https://docs.renovatebot.com/configuration-options/#dependencydashboard
   dependencyDashboard: {
     enabled: true, // https://docs.renovatebot.com/configuration-options/#dependencydashboard
