@@ -1,0 +1,61 @@
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '*.md'
+          - '**/*.md'
+
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file:
+          - go.mod
+          - go.sum
+          - tools/go.mod
+          - tools/go.sum
+          - mise.toml
+
+area/api:
+  - changed-files:
+      - any-glob-to-any-file:
+          - api/**
+          - config/crd/**
+          - config/samples/**
+          - charts/polaris-kubernetes-operator/crds/**
+
+area/controller:
+  - changed-files:
+      - any-glob-to-any-file:
+          - internal/controller/**
+          - internal/polaris/**
+          - cmd/operator/**
+
+area/helm:
+  - changed-files:
+      - any-glob-to-any-file:
+          - charts/**
+          - justfiles/helm.just
+
+area/kubernetes:
+  - changed-files:
+      - any-glob-to-any-file:
+          - config/**
+          - examples/**/*.yaml
+          - examples/**/*.yml
+
+area/acceptance:
+  - changed-files:
+      - any-glob-to-any-file:
+          - test/**
+          - justfiles/acceptance.just
+
+area/automation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/**
+          - justfiles/**
+          - Dockerfile
+          - .dockerignore
+          - justfile
+          - mise.toml
+          - renovate.json
+          - release-please-config.json
+          - tools/**

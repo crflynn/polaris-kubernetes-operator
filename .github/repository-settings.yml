@@ -12,6 +12,37 @@ repository:
   allow_squash_merge: true
   allow_update_branch: true
   delete_branch_on_merge: true
+labels:
+  - name: bug
+    color: d73a4a
+    description: Something isn't working
+  - name: enhancement
+    color: a2eeef
+    description: New feature or request
+  - name: documentation
+    color: 0075ca
+    description: Improvements or additions to documentation
+  - name: dependencies
+    color: 0366d6
+    description: Dependency updates for the operator or its development tools
+  - name: area/api
+    color: 5319e7
+    description: Custom resource API types, CRDs, and generated schemas
+  - name: area/controller
+    color: 1d76db
+    description: Reconciliation logic and Polaris API integration
+  - name: area/helm
+    color: 0e8a16
+    description: Helm chart templates, values, and packaging
+  - name: area/kubernetes
+    color: 006b75
+    description: Kubernetes manifests, RBAC, and Kustomize configuration
+  - name: area/acceptance
+    color: fbca04
+    description: Acceptance tests and end-to-end test infrastructure
+  - name: area/automation
+    color: c5def5
+    description: CI, release automation, and development tooling
 environments:
   - name: release
 
