@@ -1,0 +1,49 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: polaris-bootstrap
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: bootstrap
+          image: apache/polaris-admin-tool:1.9.1
+          imagePullPolicy: IfNotPresent
+          args:
+            - bootstrap
+            - --realm
+            - POLARIS
+            - --credential
+            - POLARIS,$(POLARIS_ADMIN_ID),$(POLARIS_ADMIN_SECRET)
+          env:
+            - name: POLARIS_ADMIN_ID
+              valueFrom:
+                secretKeyRef:
+                  name: polaris-admin
+                  key: client-id
+            - name: POLARIS_ADMIN_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: polaris-admin
+                  key: client-secret
+            - name: polaris.persistence.type
+              value: relational-jdbc
+            - name: quarkus.datasource.username
+              valueFrom:
+                secretKeyRef:
+                  name: polaris-postgres-app
+                  key: username
+            - name: quarkus.datasource.password
+              valueFrom:
+                secretKeyRef:
+                  name: polaris-postgres-app
+                  key: password
+            - name: quarkus.datasource.jdbc.url
+              valueFrom:
+                secretKeyRef:
+                  name: polaris-postgres-app
+                  key: jdbc-uri
+            - name: quarkus.datasource.jdbc.additional-jdbc-properties.currentSchema
+              value: POLARIS_SCHEMA

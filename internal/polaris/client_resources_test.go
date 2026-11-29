@@ -81,7 +81,7 @@ func decodeResourceRequest(t *testing.T, r *http.Request) map[string]any {
 func TestCatalogClientCRUDAndSafeHTTPError(t *testing.T) {
 	const collectionPath = "/api/management/v1/catalogs"
 	const catalogPath = collectionPath + "/" + testWarehouse
-	const response = `{"name":"warehouse","type":"INTERNAL","properties":{"owner":"analytics"},"storageConfigInfo":{"storageType":"S3","allowedLocations":["s3://warehouse"]},"entityVersion":7}`
+	const response = `{"name":"warehouse","type":"INTERNAL","properties":{"owner":"analytics"},"storageConfigInfo":{"storageType":"S3","allowedLocations":["s3://warehouse"],"endpoint":"http://rustfs:9000","region":"us-east-1","pathStyleAccess":true},"entityVersion":7}`
 
 	client := newResourceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		switch {
@@ -95,6 +95,9 @@ func TestCatalogClientCRUDAndSafeHTTPError(t *testing.T) {
 			storage, ok := catalog["storageConfigInfo"].(map[string]any)
 			if !ok || storage["storageType"] != "S3" {
 				t.Errorf("create request storage config = %#v", catalog["storageConfigInfo"])
+			}
+			if storage["endpoint"] != "http://rustfs:9000" || storage["region"] != "us-east-1" || storage["pathStyleAccess"] != true {
+				t.Errorf("create request S3 endpoint settings = %#v", storage)
 			}
 			_, _ = w.Write([]byte(response))
 		case r.URL.EscapedPath() == catalogPath && r.Method == http.MethodGet:
@@ -120,9 +123,13 @@ func TestCatalogClientCRUDAndSafeHTTPError(t *testing.T) {
 	})
 
 	ctx := context.Background()
+	pathStyleAccess := true
 	catalog, err := client.CreateCatalog(ctx, Catalog{
 		Name: testWarehouse, Type: "INTERNAL", Properties: map[string]string{testOwner: "analytics"},
-		StorageConfigInfo: StorageConfig{StorageType: "S3", AllowedLocations: []string{"s3://warehouse"}},
+		StorageConfigInfo: StorageConfig{
+			StorageType: "S3", AllowedLocations: []string{"s3://warehouse"},
+			Endpoint: "http://rustfs:9000", Region: "us-east-1", PathStyleAccess: &pathStyleAccess,
+		},
 	})
 	if err != nil || catalog.EntityVersion != 7 {
 		t.Fatalf("CreateCatalog() = %#v, %v", catalog, err)

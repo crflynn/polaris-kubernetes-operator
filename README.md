@@ -60,9 +60,41 @@ Set the repository Actions secret `RELEASE_PLEASE_TOKEN` to a token with
 uses it to create the PR, tag, and GitHub Release; using a separate token also
 allows the tag push to start the existing artifact publishing workflow.
 
-## Acceptance on a real cluster
+## Acceptance testing
+
+### Local Kind cluster
+
+Create the local acceptance environment with:
+
+```sh
+mise install
+mise exec -C . -- just acceptance-up
+```
+
+The command creates or reuses the `polaris-kubernetes-operator-acceptance` Kind cluster and selects its kubeconfig context. It installs the official Apache Polaris Helm chart (1.9.1), CloudNativePG operator chart (0.29.2) with one PostgreSQL instance, and the RustFS Helm chart (1.0.7) in standalone mode. It creates random local credentials in Kubernetes Secrets, runs Jobs to create the `polaris-acceptance` bucket and bootstrap the `POLARIS` realm, builds and deploys the operator from this checkout, and waits for a ready `PolarisConnection` and RustFS-backed `PolarisCatalog`.
+
+The setup is for local testing only. It enables HTTP between cluster services and stores generated credentials in the Kind cluster. The connection secret is `polaris-admin`; RustFS credentials are in `polaris-storage`.
+
+Inspect resources with `kubectl get polarisconnections,polariscatalogs -n polaris-system` or `mise exec -C . -- k9s`. Polaris APIs use port 8181; port 8182 is for health and metrics. Run each port-forward command in a separate terminal when you need access from the host:
+
+```sh
+mise exec -C . -- kubectl port-forward -n polaris-system svc/polaris 8181:8181
+mise exec -C . -- kubectl port-forward -n polaris-system svc/polaris-mgmt 8182:8182
+mise exec -C . -- kubectl port-forward -n polaris-system svc/rustfs-svc 9000:9000 9001:9001
+```
+
+Delete the local cluster and its test credentials with:
+
+```sh
+mise exec -C . -- just acceptance-down
+```
+
+Set `ACCEPTANCE_KIND_CLUSTER` to use a different cluster name. Set `ACCEPTANCE_IMAGE`, `ACCEPTANCE_IMAGE_REPOSITORY`, and `ACCEPTANCE_IMAGE_TAG` together to change the local operator image. Polaris, CloudNativePG, and RustFS chart versions are pinned in `justfiles/acceptance.just`.
+
+### Existing cluster
 
 Confirm `kubectl config current-context` points to the intended cluster before installation. Install the chart using the instructions below, create the referenced Polaris Secret and a configured `PolarisConnection`, then inspect its status with `kubectl get polarisconnections -A` or run `mise exec -C . -- k9s` to inspect the active cluster. The k9s context comes from the current kubeconfig.
+
 
 ## Install the operator with Helm
 
@@ -149,6 +181,8 @@ Changing the referenced Secret revision or remote connection configuration sets 
 
 `spec.properties` must include `default-base-location`.
 Do not put credentials or tokens in catalog properties; use Polaris-managed storage configuration.
+
+For S3-compatible stores such as RustFS, `spec.storageConfigInfo` can set `endpoint`, `region`, and `pathStyleAccess`. Keep provider credentials in Polaris server configuration, not in the custom resource.
 
 Deleting a `PolarisCatalog` deletes the remote catalog.
 Polaris only allows deletion when the catalog is empty; a failed remote delete keeps the Kubernetes finalizer and reports `Ready=False`.

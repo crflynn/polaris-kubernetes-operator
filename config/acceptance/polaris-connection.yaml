@@ -1,0 +1,17 @@
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisConnection
+metadata:
+  name: polaris
+spec:
+  managementURL: http://polaris.polaris-system.svc.cluster.local:8181/api/management/v1
+  catalogURL: http://polaris.polaris-system.svc.cluster.local:8181/api/catalog?warehouse=acceptance-warehouse
+  tokenURL: http://polaris.polaris-system.svc.cluster.local:8181/api/catalog/v1/oauth/tokens
+  realm: POLARIS
+  auth:
+    clientCredentials:
+      scopes:
+        - PRINCIPAL_ROLE:ALL
+      secretRef:
+        name: polaris-admin
+      clientIDKey: client-id
+      clientSecretKey: client-secret
