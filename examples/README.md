@@ -1,11 +1,13 @@
 # Polaris Kubernetes Operator examples
 
-These manifests show common ways to configure the operator's custom resources. They use the `polaris-system` namespace; change it consistently if the operator and referenced Secrets are installed elsewhere.
+These manifests show common ways to configure the operator's custom resources.
+They use the `polaris-system` namespace; change it consistently if the operator and referenced Secrets are installed elsewhere.
 
 ## Examples
 
 - `connections/client-credentials.yaml`: Polaris management and catalog APIs using OAuth client credentials.
-- `connections/bearer-token-custom-ca.yaml`: bearer-token authentication and a private CA bundle. Use this connection name in dependent resources if choosing this variant.
+- `connections/bearer-token-custom-ca.yaml`: bearer-token authentication and a private CA bundle.
+  Use this connection name in dependent resources if choosing this variant.
 - `catalogs/internal-s3.yaml`: an internal Polaris catalog with an S3 base location and storage configuration.
 - `catalogs/external-oauth.yaml`: an external Iceberg REST catalog using OAuth client credentials.
 - `catalogs/external-bearer.yaml`: an external Iceberg REST catalog using a bearer token.
@@ -19,7 +21,9 @@ These manifests show common ways to configure the operator's custom resources. T
 
 ## Before applying
 
-Install the operator and CRDs first. Replace the example endpoints, realm, storage names, bucket locations, and catalog details with values accepted by your Polaris deployment. Keep credentials out of these manifests and out of catalog properties; the `Secret` references below are intentionally not accompanied by example Secret objects.
+Install the operator and CRDs first.
+Replace the example endpoints, realm, storage names, bucket locations, and catalog details with values accepted by your Polaris deployment.
+Keep credentials out of these manifests and out of catalog properties; the `Secret` references below are intentionally not accompanied by example Secret objects.
 
 The table and view examples require their Iceberg metadata files to exist at the configured locations before applying the resources.
 PolarisTable and PolarisView register existing Iceberg metadata files; they do not create or commit Iceberg data.
@@ -35,7 +39,9 @@ kubectl create secret generic polaris-admin -n polaris-system \
   --from-file=client-secret=/secure/path/client-secret
 ```
 
-For the bearer-token/private-CA connection, create `polaris-access-token` with key `token` and `polaris-private-ca` with key `ca.crt`. External-catalog OAuth requires a Secret named `external-warehouse-oauth` with `client-id` and `client-secret` keys; the bearer variant requires `external-warehouse-token` with key `token`. Use your secret manager to provision them; do not commit their contents.
+For the bearer-token/private-CA connection, create `polaris-access-token` with key `token` and `polaris-private-ca` with key `ca.crt`.
+External-catalog OAuth requires a Secret named `external-warehouse-oauth` with `client-id` and `client-secret` keys; the bearer variant requires `external-warehouse-token` with key `token`.
+Use your secret manager to provision them; do not commit their contents.
 
 ## Apply in dependency order
 
@@ -86,8 +92,10 @@ For the bearer-token/private-CA connection, create `polaris-access-token` with k
    kubectl apply -f examples/data-plane/generic-table.yaml
    ```
 
-7. Apply `examples/governance/analytics-reader.yaml`. The operator creates the principal's `analytics-reader-credentials` Secret; securely retrieve and handle those generated credentials according to your cluster's access policy.
+7. Apply `examples/governance/analytics-reader.yaml`.
+   The operator creates the principal's `analytics-reader-credentials` Secret; securely retrieve and handle those generated credentials according to your cluster's access policy.
 8. To demonstrate an external catalog, provision its corresponding Secret and apply either `examples/catalogs/external-oauth.yaml` or `examples/catalogs/external-bearer.yaml`.
 9. Apply `examples/policies/finance-retention.yaml` after the finance namespace exists in Polaris.
 
-Resource deletion can delete or change corresponding remote Polaris objects. Review each resource's lifecycle documentation before applying these examples to a production endpoint.
+Resource deletion can delete or change corresponding remote Polaris objects.
+Review each resource's lifecycle documentation before applying these examples to a production endpoint.
