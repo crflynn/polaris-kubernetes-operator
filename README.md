@@ -62,8 +62,12 @@ allows the tag push to start the existing artifact publishing workflow.
 
 ## GitHub repository settings
 
-`.github/repository-settings.yml` declares the repository settings and the
-`release` environment used by the release workflow. The
+`.github/repository-settings.yml` declares repository settings, the `release`
+environment, and an active ruleset for `main`. The ruleset requires pull
+requests, successful tests, lint, E2E, artifact and commit-message checks,
+resolved review threads, and linear history. It blocks branch deletion and
+force pushes. It does not require an approving review, so the current
+single-collaborator repository can merge after checks pass. The
 `apply-settings.yml` workflow previews manifest changes on pull requests and
 applies the trusted default-branch version after a push to `main`.
 
