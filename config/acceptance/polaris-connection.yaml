@@ -2,11 +2,13 @@ apiVersion: polaris.apache.org/v1alpha1
 kind: PolarisConnection
 metadata:
   name: polaris
+  namespace: polaris-acceptance
 spec:
-  managementURL: http://polaris.polaris-system.svc.cluster.local:8181/api/management/v1
-  catalogURL: http://polaris.polaris-system.svc.cluster.local:8181/api/catalog?warehouse=acceptance-warehouse
-  tokenURL: http://polaris.polaris-system.svc.cluster.local:8181/api/catalog/v1/oauth/tokens
+  managementURL: http://polaris.polaris.svc.cluster.local:8181/api/management/v1
+  catalogURL: http://polaris.polaris.svc.cluster.local:8181/api/catalog?warehouse=acceptance-warehouse
+  tokenURL: http://polaris.polaris.svc.cluster.local:8181/api/catalog/v1/oauth/tokens
   realm: POLARIS
+  enableBetaGenericTables: true
   auth:
     clientCredentials:
       scopes:

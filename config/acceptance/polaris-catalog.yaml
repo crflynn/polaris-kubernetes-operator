@@ -2,6 +2,7 @@ apiVersion: polaris.apache.org/v1alpha1
 kind: PolarisCatalog
 metadata:
   name: acceptance-warehouse
+  namespace: polaris-acceptance
 spec:
   connectionRef: polaris
   catalogName: acceptance-warehouse
@@ -13,6 +14,6 @@ spec:
     storageName: rustfs
     allowedLocations:
       - s3://polaris-acceptance/warehouse/
-    endpoint: http://rustfs-svc.polaris-system.svc.cluster.local:9000
+    endpoint: http://rustfs-svc.rustfs-system.svc.cluster.local:9000
     region: us-east-1
     pathStyleAccess: true

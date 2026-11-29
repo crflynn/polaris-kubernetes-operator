@@ -71,19 +71,32 @@ mise install
 mise exec -C . -- just acceptance-up
 ```
 
-The command creates or reuses the `polaris-kubernetes-operator-acceptance` Kind cluster and selects its kubeconfig context. It installs the official Apache Polaris Helm chart (1.9.1), CloudNativePG operator chart (0.29.2) with one PostgreSQL instance, and the RustFS Helm chart (1.0.7) in standalone mode. It creates random local credentials in Kubernetes Secrets, runs Jobs to create the `polaris-acceptance` bucket and bootstrap the `POLARIS` realm, builds and deploys the operator from this checkout, and waits for a ready `PolarisConnection` and RustFS-backed `PolarisCatalog`.
+The command creates or reuses the `polaris-kubernetes-operator-acceptance` Kind cluster and selects its kubeconfig context. It installs the official Apache Polaris Helm chart (1.9.1) in `polaris`, the CloudNativePG operator chart (0.29.2) in `cnpg-system` with one PostgreSQL instance in `polaris`, and the RustFS Helm chart (1.0.7) in `rustfs-system`. The operator stays in `polaris-system`; acceptance resources and bootstrap Jobs use `polaris-acceptance`. It creates local credentials, uploads Iceberg metadata fixtures to RustFS, bootstraps the `POLARIS` realm, and waits for every acceptance resource to become Ready.
+
+The acceptance fixtures cover every operator custom resource kind: `PolarisConnection`, `PolarisCatalog`, `PolarisNamespace`, `PolarisPrincipal`, `PolarisPrincipalRole`, `PolarisPrincipalRoleBinding`, `PolarisCatalogRole`, `PolarisCatalogRoleBinding`, `PolarisCatalogRoleGrant`, `PolarisPolicy`, `PolarisPolicyBinding`, `PolarisGenericTable`, `PolarisTable`, and `PolarisView`. The connection opts into the beta Generic Table API, and RustFS bootstrap uploads Iceberg table and view metadata fixtures.
 
 For targeted runs, use the phase recipes: `acceptance-cluster`, `acceptance-secrets`, `acceptance-database`, `acceptance-storage`, `acceptance-polaris`, and `acceptance-operator`. Each runs only its own phase, so its prerequisites must already be ready. `acceptance-up` runs all phases in order: cluster, secrets, database, storage, Polaris, and operator.
 
-The setup is for local testing only. It enables HTTP between cluster services and stores generated credentials in the Kind cluster. The connection secret is `polaris-admin`; RustFS credentials are in `polaris-storage`.
+The setup is for local testing only and enables HTTP between cluster services. `polaris-admin` is in `polaris-acceptance`. RustFS credentials are copied to `polaris-acceptance`, `polaris`, and `rustfs-system`; the CNPG-generated `polaris-postgres-app` Secret stays in `polaris` and is copied to `polaris-acceptance` for the bootstrap Job.
 
-Inspect resources with `kubectl get polarisconnections,polariscatalogs -n polaris-system` or `mise exec -C . -- k9s`. Polaris APIs use port 8181; port 8182 is for health and metrics. Run each port-forward command in a separate terminal when you need access from the host:
+Inspect operator resources with `kubectl get -f config/acceptance/polaris-resources.yaml -n polaris-acceptance -o wide` or inspect the connection and catalog with `kubectl get polarisconnections,polariscatalogs -n polaris-acceptance`. Polaris APIs use port 8181; port 8182 is for health and metrics. Run each port-forward command in a separate terminal when you need access from the host:
 
 ```sh
-mise exec -C . -- kubectl port-forward -n polaris-system svc/polaris 8181:8181
-mise exec -C . -- kubectl port-forward -n polaris-system svc/polaris-mgmt 8182:8182
-mise exec -C . -- kubectl port-forward -n polaris-system svc/rustfs-svc 9000:9000 9001:9001
+mise exec -C . -- kubectl port-forward -n polaris svc/polaris 8181:8181
+mise exec -C . -- kubectl port-forward -n polaris svc/polaris-mgmt 8182:8182
+mise exec -C . -- kubectl port-forward -n rustfs-system svc/rustfs-svc 9000:9000 9001:9001
 ```
+
+### Direct Polaris API queries
+
+After `acceptance-up`, run `acceptance-query` to open a temporary port-forward, read the admin credentials from `polaris-acceptance`, and print the authenticated API responses for all acceptance resources:
+
+```sh
+mise exec -C . -- just acceptance-query
+```
+
+The command uses `http://127.0.0.1:18181` for the temporary port-forward. Set `ACCEPTANCE_POLARIS_API_PORT` to change the local port. The `cmd/acceptance-query` executable itself defaults to the in-cluster URL `http://polaris.polaris.svc.cluster.local:8181`; use `--url` or `POLARIS_URL` when running it directly from the host.
+
 
 Delete the local cluster and its test credentials with:
 
