@@ -51,7 +51,9 @@ func main() {
 	realm := flag.String("realm", envOr("POLARIS_REALM", defaultRealm), "Polaris realm")
 	flag.Parse()
 
-	if err := run(context.Background(), *polarisURL, *realm, os.Getenv("POLARIS_CLIENT_ID"), os.Getenv("POLARIS_CLIENT_SECRET")); err != nil {
+	clientID := os.Getenv("POLARIS_CLIENT_ID")
+	clientSecret := os.Getenv("POLARIS_CLIENT_SECRET")
+	if err := run(context.Background(), *polarisURL, *realm, clientID, clientSecret); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
@@ -107,13 +109,18 @@ func run(ctx context.Context, rawURL, realm, clientID, clientSecret string) erro
 		fmt.Printf("\n## %s\nGET %s\nHTTP %d\n", query.resource, query.path, response.StatusCode)
 		printJSON(body)
 		if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
-			return fmt.Errorf("Polaris returned HTTP %d for %s", response.StatusCode, query.resource)
+			return fmt.Errorf("polaris returned HTTP %d for %s", response.StatusCode, query.resource)
 		}
 	}
 	return nil
 }
 
-func accessToken(ctx context.Context, client *http.Client, baseURL *url.URL, realm, clientID, clientSecret string) (string, error) {
+func accessToken(
+	ctx context.Context,
+	client *http.Client,
+	baseURL *url.URL,
+	realm, clientID, clientSecret string,
+) (string, error) {
 	endpoint := *baseURL
 	endpoint.Path = strings.TrimRight(baseURL.Path, "/") + "/api/catalog/v1/oauth/tokens"
 	endpoint.RawPath = ""
@@ -135,14 +142,20 @@ func accessToken(ctx context.Context, client *http.Client, baseURL *url.URL, rea
 	if err != nil {
 		return "", fmt.Errorf("request Polaris token: %w", err)
 	}
-	defer response.Body.Close()
-
-	body, err := io.ReadAll(response.Body)
-	if err != nil {
-		return "", fmt.Errorf("read Polaris token response: %w", err)
+	body, readErr := io.ReadAll(response.Body)
+	closeErr := response.Body.Close()
+	if readErr != nil {
+		return "", fmt.Errorf("read Polaris token response: %w", readErr)
+	}
+	if closeErr != nil {
+		return "", fmt.Errorf("close Polaris token response: %w", closeErr)
 	}
 	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
-		return "", fmt.Errorf("Polaris token request returned HTTP %d: %s", response.StatusCode, strings.TrimSpace(string(body)))
+		return "", fmt.Errorf(
+			"polaris token request returned HTTP %d: %s",
+			response.StatusCode,
+			strings.TrimSpace(string(body)),
+		)
 	}
 
 	var token tokenResponse
@@ -150,7 +163,7 @@ func accessToken(ctx context.Context, client *http.Client, baseURL *url.URL, rea
 		return "", fmt.Errorf("decode Polaris token response: %w", err)
 	}
 	if token.AccessToken == "" {
-		return "", errors.New("Polaris token response did not contain access_token")
+		return "", errors.New("polaris token response did not contain access_token")
 	}
 	return token.AccessToken, nil
 }
@@ -163,14 +176,37 @@ func acceptanceQueries() []responseQuery {
 		{resource: "PolarisPrincipal", path: "/api/management/v1/principals/acceptance-reader"},
 		{resource: "PolarisPrincipalRole", path: "/api/management/v1/principal-roles/acceptance-reader-principal-role"},
 		{resource: "PolarisPrincipalRoleBinding", path: "/api/management/v1/principals/acceptance-reader/principal-roles"},
-		{resource: "PolarisCatalogRole", path: "/api/management/v1/catalogs/acceptance-warehouse/catalog-roles/acceptance-reader-catalog-role"},
-		{resource: "PolarisCatalogRoleBinding", path: "/api/management/v1/principal-roles/acceptance-reader-principal-role/catalog-roles/acceptance-warehouse"},
-		{resource: "PolarisCatalogRoleGrant", path: "/api/management/v1/catalogs/acceptance-warehouse/catalog-roles/acceptance-reader-catalog-role/grants"},
-		{resource: "PolarisPolicy", path: "/api/catalog/polaris/v1/acceptance-warehouse/namespaces/acceptance-fixture/policies/acceptance-compaction"},
+		{
+			resource: "PolarisCatalogRole",
+			path:     "/api/management/v1/catalogs/acceptance-warehouse/catalog-roles/acceptance-reader-catalog-role",
+		},
+		{
+			resource: "PolarisCatalogRoleBinding",
+			path:     "/api/management/v1/principal-roles/acceptance-reader-principal-role/catalog-roles/acceptance-warehouse",
+		},
+		{
+			resource: "PolarisCatalogRoleGrant",
+			path:     "/api/management/v1/catalogs/acceptance-warehouse/catalog-roles/acceptance-reader-catalog-role/grants",
+		},
+		{
+			resource: "PolarisPolicy",
+			path: "/api/catalog/polaris/v1/acceptance-warehouse/namespaces/" +
+				"acceptance-fixture/policies/acceptance-compaction",
+		},
 		{resource: "PolarisPolicyBinding", path: "/api/catalog/polaris/v1/acceptance-warehouse/applicable-policies"},
-		{resource: "PolarisGenericTable", path: "/api/catalog/polaris/v1/acceptance-warehouse/namespaces/acceptance-fixture/generic-tables/acceptance-reference-codes"},
-		{resource: "PolarisTable", path: "/api/catalog/v1/acceptance-warehouse/namespaces/acceptance-fixture/tables/acceptance-transactions"},
-		{resource: "PolarisView", path: "/api/catalog/v1/acceptance-warehouse/namespaces/acceptance-fixture/views/acceptance-summary"},
+		{
+			resource: "PolarisGenericTable",
+			path: "/api/catalog/polaris/v1/acceptance-warehouse/namespaces/" +
+				"acceptance-fixture/generic-tables/acceptance-reference-codes",
+		},
+		{
+			resource: "PolarisTable",
+			path:     "/api/catalog/v1/acceptance-warehouse/namespaces/acceptance-fixture/tables/acceptance-transactions",
+		},
+		{
+			resource: "PolarisView",
+			path:     "/api/catalog/v1/acceptance-warehouse/namespaces/acceptance-fixture/views/acceptance-summary",
+		},
 	}
 }
 
