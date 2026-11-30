@@ -13,11 +13,6 @@ repository:
   allow_squash_merge: true
   allow_update_branch: true
   delete_branch_on_merge: true
-pages:
-  enabled: true
-  build_type: workflow
-  https_enforced: true
-
 # Keep managed labels alphabetized by name.
 labels:
   - name: acceptance
