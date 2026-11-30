@@ -53,6 +53,14 @@ The default deletion policy, `Orphan`, leaves the registration in Polaris.
 `Unregister` and `Delete` are honored only in `Enforce` mode.
 The Polaris table engine remains responsible for Iceberg metadata commits; this resource manages the Polaris registration, not the table contents.
 
+## Deletion and finalization
+
+The defaults, `ownershipMode: Observe` and `deletionPolicy: Orphan`, leave the remote table registration unchanged when this resource is deleted.
+`ownershipMode: Enforce` with `deletionPolicy: Orphan` also leaves the registration unchanged.
+With `ownershipMode: Enforce`, set `deletionPolicy: Unregister` to remove the table from Polaris without deleting its data files, or `deletionPolicy: Delete` to ask Polaris to delete the table.
+The `polaris.apache.org/table-protection` finalizer is used for `Unregister` and `Delete` so cleanup can complete before Kubernetes removes the resource.
+A remote `NotFound` response counts as successful cleanup; other cleanup errors retain the finalizer and keep the resource in `Terminating`.
+
 ## Example
 
 This example expects the Iceberg table and metadata file to already exist at the supplied location.

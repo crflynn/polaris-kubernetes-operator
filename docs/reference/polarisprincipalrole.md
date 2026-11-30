@@ -37,6 +37,13 @@ All fields in this status schema are optional.
 | `entityVersion` | `integer` (`int64`) | Polaris entity version observed by the controller. |
 | `lastReconciledTime` | `string` (`date-time`) | Time of the last successful reconciliation. |
 
+## Deletion and finalization
+
+The `polaris.apache.org/principal-role-cleanup` finalizer keeps this resource until the controller deletes the remote principal role.
+A remote `NotFound` response counts as successful cleanup.
+Other delete errors retain the finalizer and keep the resource in `Terminating`.
+Keep the referenced `PolarisConnection` available until cleanup completes.
+
 ## Example
 
 ```yaml

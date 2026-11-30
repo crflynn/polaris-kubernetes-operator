@@ -45,6 +45,14 @@ All fields in this status schema are optional.
 | `observedGrant` | `object` | Recorded grant identity with the same fields as `spec.grant`: `type`, `namespace`, `tableName`, `viewName`, `policyName`, and `privilege`. |
 | `lastReconciledTime` | `string` (`date-time`) | Time of the last successful reconciliation. |
 
+## Deletion and finalization
+
+The `polaris.apache.org/catalog-role-grant-cleanup` finalizer revokes the recorded privilege grant.
+If the resource is deleted before the controller records the grant identity, it removes the finalizer without a remote revoke.
+With `cascade: false`, a grant that is already absent counts as complete.
+With `cascade: true`, the controller asks Polaris to revoke the grant and its cascading grants.
+A remote `NotFound` response counts as successful cleanup; other revoke errors retain the finalizer and keep the resource in `Terminating`.
+
 ## Example
 
 ```yaml

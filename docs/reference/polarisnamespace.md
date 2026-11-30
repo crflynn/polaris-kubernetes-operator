@@ -53,6 +53,14 @@ The default deletion policy is `Orphan`, which leaves the remote namespace in pl
 `Delete` is allowed only with `Enforce`; deletion is attempted when the Kubernetes resource is removed.
 Polaris may reject deleting a non-empty namespace, in which case the resource remains in deletion handling and reports `NamespaceNotEmpty`.
 
+## Deletion and finalization
+
+The defaults, `ownershipMode: Observe` and `deletionPolicy: Orphan`, leave the remote namespace unchanged when this resource is deleted.
+Set `ownershipMode: Enforce` and `deletionPolicy: Delete` to delete the remote namespace.
+The `polaris.apache.org/namespace-cleanup` finalizer remains while deletion is pending.
+A remote `NotFound` response counts as successful cleanup.
+If Polaris reports that the namespace is not empty, the resource remains in `Terminating` with `Ready=False` and reason `NamespaceNotEmpty` until its contents are removed.
+
 ## Example
 
 ```yaml

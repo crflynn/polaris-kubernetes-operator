@@ -48,6 +48,15 @@ All fields in this status schema are optional.
 
 `detachAllOnDelete` is an explicit opt-in because it can remove mappings beyond those represented by `PolarisPolicyBinding` resources.
 
+## Deletion and finalization
+
+The `polaris.apache.org/policy-cleanup` finalizer blocks deletion while a `PolarisPolicyBinding` in the same namespace references this policy.
+Delete those bindings first; the policy reports `Ready=False` with reason `PolicyBindingsRemain` until they are removed.
+If the policy is deleted before its remote identity is recorded, the controller removes the finalizer without calling Polaris because it has not created the policy.
+Otherwise, the controller deletes the remote policy after its bindings are gone.
+`detachAllOnDelete: true` also asks Polaris to remove mappings that are not represented by `PolarisPolicyBinding` resources.
+A remote `NotFound` response counts as successful cleanup; other delete errors retain the finalizer and keep the resource in `Terminating`.
+
 ## Example
 
 ```yaml

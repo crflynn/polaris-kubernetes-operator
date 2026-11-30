@@ -50,6 +50,13 @@ The default deletion policy, `Orphan`, leaves the registration in Polaris.
 `Delete` is honored only with `Enforce` and requests remote view deletion.
 The view engine remains responsible for the view metadata; this resource manages the Polaris registration, not view contents.
 
+## Deletion and finalization
+
+The defaults, `ownershipMode: Observe` and `deletionPolicy: Orphan`, leave the remote view unchanged when this resource is deleted.
+The controller deletes the remote view only with `ownershipMode: Enforce` and `deletionPolicy: Delete`.
+The `polaris.apache.org/view-protection` finalizer remains until that remote deletion succeeds.
+A remote `NotFound` response counts as successful cleanup; other delete errors retain the finalizer and keep the resource in `Terminating`.
+
 ## Example
 
 This example expects the Iceberg view metadata file to already exist at the supplied location.

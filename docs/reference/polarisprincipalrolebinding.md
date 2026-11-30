@@ -36,6 +36,13 @@ All fields in this status schema are optional.
 | `observedConnectionRef` | `string` | Connection reference used for this assignment. |
 | `lastReconciledTime` | `string` (`date-time`) | Time of the last successful reconciliation. |
 
+## Deletion and finalization
+
+The `polaris.apache.org/principal-role-binding-cleanup` finalizer revokes the remote principal-role assignment.
+If the resource is deleted before the controller records the assignment identity, it removes the finalizer without a remote revoke because no assignment was created.
+A remote `NotFound` response counts as successful cleanup.
+Other revoke errors retain the finalizer and keep the resource in `Terminating`.
+
 ## Example
 
 ```yaml
