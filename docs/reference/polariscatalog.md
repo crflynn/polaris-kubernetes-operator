@@ -21,7 +21,8 @@ It refers to a `PolarisConnection` in the same Kubernetes namespace.
 | `spec.storageConfigInfo` | Yes | — | Common and provider-specific non-secret storage configuration. |
 
 `spec.externalCatalog.connectionType` is `ICEBERG_REST` by default and also supports `HADOOP`, `HIVE`, and `BIGQUERY`.
-Iceberg REST connections require `uri`; Hadoop and Hive connections can set `warehouse`.
+Iceberg REST, Hadoop, and Hive connections require `uri`; Hadoop ignores its value but requires a valid `file`, `http`, or `https` URL, while Hive uses a Thrift endpoint.
+BigQuery may omit `uri` and uses Polaris' default BigQuery API URI.
 BigQuery connections require `properties` keys `gcp.bigquery.project-id` and `warehouse`.
 
 External authentication `type` supports `OAUTH`, `BEARER`, `SIGV4`, `GCP`, and `IMPLICIT`.

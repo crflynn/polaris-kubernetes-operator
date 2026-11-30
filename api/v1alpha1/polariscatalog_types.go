@@ -56,7 +56,7 @@ type PolarisCatalogSpec struct {
 }
 
 // PolarisExternalCatalogConfig describes a remote catalog service.
-// +kubebuilder:validation:XValidation:rule="!has(self.connectionType) || self.connectionType != 'ICEBERG_REST' || has(self.uri)",message="uri is required for ICEBERG_REST connections"
+// +kubebuilder:validation:XValidation:rule="(has(self.connectionType) && self.connectionType == 'BIGQUERY') || (has(self.uri) && size(self.uri) > 0)",message="uri is required for ICEBERG_REST, HADOOP, and HIVE connections"
 // +kubebuilder:validation:XValidation:rule="!has(self.connectionType) || self.connectionType != 'BIGQUERY' || (has(self.properties) && 'gcp.bigquery.project-id' in self.properties && 'warehouse' in self.properties)",message="BIGQUERY connections require gcp.bigquery.project-id and warehouse properties"
 // +kubebuilder:validation:XValidation:rule="!has(self.connectionType) || self.connectionType == 'ICEBERG_REST' || self.authentication.type == 'IMPLICIT'",message="HADOOP, HIVE, and BIGQUERY connections require IMPLICIT authentication"
 type PolarisExternalCatalogConfig struct {
@@ -66,7 +66,7 @@ type PolarisExternalCatalogConfig struct {
 	// +optional
 	ConnectionType string `json:"connectionType,omitempty"`
 
-	// uri is the base URL of an Iceberg REST catalog.
+	// uri is the remote catalog URI; Hadoop requires a valid placeholder but ignores it.
 	// +kubebuilder:validation:Format=uri
 	// +optional
 	URI string `json:"uri,omitempty"`

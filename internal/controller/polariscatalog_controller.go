@@ -249,6 +249,9 @@ func (r *PolarisCatalogReconciler) externalConnectionConfig(ctx context.Context,
 	default:
 		return nil, "", "", fmt.Errorf("unsupported external catalog connection type %q", result.ConnectionType)
 	}
+	if result.ConnectionType != "BIGQUERY" && result.URI == "" {
+		return nil, "", "", fmt.Errorf("uri is required for %s external catalog connections", result.ConnectionType)
+	}
 	auth := polarisclient.ExternalAuthentication{AuthenticationType: config.Authentication.Type}
 	var secretName, secretVersion string
 	switch config.Authentication.Type {

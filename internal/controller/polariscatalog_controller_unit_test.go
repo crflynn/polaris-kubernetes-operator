@@ -43,6 +43,9 @@ const (
 	testAuthTypeGCP                  = "GCP"
 	testAuthTypeImplicit             = "IMPLICIT"
 	testAuthTypeSigV4                = "SIGV4"
+	testConnectionTypeHadoop         = "HADOOP"
+	testConnectionTypeHive           = "HIVE"
+	testHadoopWarehouse              = "s3://warehouse"
 	testFederatedRoleARN             = "arn:aws:iam::123456789012:role/catalog"
 	testAWSRegion                    = "us-east-1"
 	testDefaultNamespace             = "default"
@@ -304,12 +307,12 @@ func TestExternalConnectionConfigMapsFederationAndAuthentication(t *testing.T) {
 		wantError       string
 	}{
 		{
-			name: "Hadoop with implicit auth", connectionType: "HADOOP", warehouse: "s3://warehouse",
+			name: "Hadoop with implicit auth", connectionType: testConnectionTypeHadoop, uri: "file:///warehouse", warehouse: testHadoopWarehouse,
 			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{Type: testAuthTypeImplicit},
 			wantAuthType:   testAuthTypeImplicit,
 		},
 		{
-			name: "Hive with implicit auth", connectionType: "HIVE", warehouse: "s3a://warehouse",
+			name: "Hive with implicit auth", connectionType: testConnectionTypeHive, uri: "thrift://hms.example:9083", warehouse: "s3a://warehouse",
 			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{Type: testAuthTypeImplicit},
 			wantAuthType:   testAuthTypeImplicit,
 		},
@@ -337,7 +340,7 @@ func TestExternalConnectionConfigMapsFederationAndAuthentication(t *testing.T) {
 			wantAuthType: testAuthTypeSigV4, wantRoleARN: testFederatedRoleARN, wantSigningName: "glue",
 		},
 		{
-			name: "Hadoop rejects SigV4", connectionType: "HADOOP", warehouse: "s3://warehouse",
+			name: "Hadoop rejects SigV4", connectionType: testConnectionTypeHadoop, uri: "file:///warehouse", warehouse: testHadoopWarehouse,
 			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{
 				Type: testAuthTypeSigV4,
 				SigV4: &polarisv1alpha1.PolarisExternalCatalogSigV4{
@@ -347,7 +350,7 @@ func TestExternalConnectionConfigMapsFederationAndAuthentication(t *testing.T) {
 			wantError: "HADOOP external catalog connections require IMPLICIT authentication",
 		},
 		{
-			name: "Hive rejects GCP auth", connectionType: "HIVE",
+			name: "Hive rejects GCP auth", connectionType: testConnectionTypeHive, uri: "thrift://hms.example:9083",
 			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{Type: testAuthTypeGCP},
 			wantError:      "HIVE external catalog connections require IMPLICIT authentication",
 		},
@@ -360,6 +363,21 @@ func TestExternalConnectionConfigMapsFederationAndAuthentication(t *testing.T) {
 				},
 			},
 			wantError: "BIGQUERY external catalog connections require IMPLICIT authentication",
+		},
+		{
+			name: "Hadoop requires URI", connectionType: testConnectionTypeHadoop, warehouse: testHadoopWarehouse,
+			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{Type: testAuthTypeImplicit},
+			wantError:      "uri is required for HADOOP external catalog connections",
+		},
+		{
+			name: "Hive requires URI", connectionType: testConnectionTypeHive, warehouse: "s3a://warehouse",
+			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{Type: testAuthTypeImplicit},
+			wantError:      "uri is required for HIVE external catalog connections",
+		},
+		{
+			name:           "Iceberg REST requires URI",
+			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{Type: testAuthTypeImplicit},
+			wantError:      "uri is required for ICEBERG_REST external catalog connections",
 		},
 	}
 	for _, testCase := range cases {

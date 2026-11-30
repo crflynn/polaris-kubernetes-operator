@@ -207,7 +207,8 @@ spec:
                       by an Iceberg REST endpoint.
                     type: string
                   uri:
-                    description: uri is the base URL of an Iceberg REST catalog.
+                    description: uri is the remote catalog URI; Hadoop requires a
+                      valid placeholder but ignores it.
                     format: uri
                     type: string
                   warehouse:
@@ -218,9 +219,9 @@ spec:
                 - authentication
                 type: object
                 x-kubernetes-validations:
-                - message: uri is required for ICEBERG_REST connections
-                  rule: '!has(self.connectionType) || self.connectionType != ''ICEBERG_REST''
-                    || has(self.uri)'
+                - message: uri is required for ICEBERG_REST, HADOOP, and HIVE connections
+                  rule: (has(self.connectionType) && self.connectionType == 'BIGQUERY')
+                    || (has(self.uri) && size(self.uri) > 0)
                 - message: BIGQUERY connections require gcp.bigquery.project-id and
                     warehouse properties
                   rule: '!has(self.connectionType) || self.connectionType != ''BIGQUERY''

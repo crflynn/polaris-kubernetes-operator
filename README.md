@@ -299,7 +299,8 @@ It manages internal catalogs and external catalogs using Polaris' experimental c
 
 External connections support `ICEBERG_REST`, `HADOOP`, `HIVE`, and `BIGQUERY`.
 For BigQuery, set `externalCatalog.properties` keys `gcp.bigquery.project-id` and `warehouse`.
-Iceberg REST connections require `uri`; Hadoop and Hive connections can set `warehouse`.
+Iceberg REST, Hadoop, and Hive connections require `uri`; Hadoop ignores its value but requires a valid `file`, `http`, or `https` URL, while Hive uses a Thrift endpoint.
+BigQuery can omit `uri`; Polaris defaults it to `https://bigquery.googleapis.com`.
 Hadoop, Hive, and BigQuery connections require `IMPLICIT` authentication; other authentication methods apply only to Iceberg REST.
 
 External authentication supports `OAUTH`, `BEARER`, `SIGV4`, `GCP`, and `IMPLICIT`.
