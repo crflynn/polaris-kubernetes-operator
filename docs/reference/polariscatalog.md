@@ -1,6 +1,6 @@
 # PolarisCatalog
 
-`PolarisCatalog` declares an internal Polaris catalog or a connection to an external Iceberg REST catalog.
+`PolarisCatalog` declares an internal Polaris catalog or an external catalog connection.
 It refers to a `PolarisConnection` in the same Kubernetes namespace.
 
 ## API
@@ -16,12 +16,14 @@ It refers to a `PolarisConnection` in the same Kubernetes namespace.
 | `spec.connectionRef` | `string` | Yes | Name of the `PolarisConnection` used to access Polaris. The reference must be in the same namespace. |
 | `spec.catalogName` | `string` | Yes | Catalog name used by Polaris; it can differ from the Kubernetes object name. Must contain 1–256 characters. |
 | `spec.type` | `string` | No | Catalog kind. Defaults to `INTERNAL`; valid values are `INTERNAL` and `EXTERNAL`. |
-| `spec.externalCatalog` | `object` | Required for `EXTERNAL`; otherwise absent | External Iceberg REST endpoint and authentication configuration. |
-| `spec.externalCatalog.uri` | `string` | Yes for `EXTERNAL` | Base URL of the remote Iceberg REST catalog; must be a URI. |
-| `spec.externalCatalog.remoteCatalogName` | `string` | No | Optional logical catalog name served by the endpoint. |
-| `spec.externalCatalog.properties` | `map[string]string` | No | Non-secret remote connection properties. |
-| `spec.externalCatalog.authentication` | `object` | Yes for `EXTERNAL` | Selects OAuth client credentials or bearer-token authentication. |
-| `spec.externalCatalog.authentication.type` | `string` | Yes | Authentication method: `OAUTH` or `BEARER`. |
+| `spec.externalCatalog` | `object` | Required for `EXTERNAL`; otherwise absent | External catalog protocol, connection properties, and authentication. |
+| `spec.externalCatalog.connectionType` | `string` | No | Remote protocol. Defaults to `ICEBERG_REST`; valid values are `ICEBERG_REST`, `HADOOP`, `HIVE`, and `BIGQUERY`. |
+| `spec.externalCatalog.uri` | `string` | Required for `ICEBERG_REST`, `HADOOP`, and `HIVE` | Remote catalog URI. Hadoop ignores the value but requires a valid `file`, `http`, or `https` URL; BigQuery may omit it. |
+| `spec.externalCatalog.remoteCatalogName` | `string` | No | Optional logical catalog name served by an Iceberg REST endpoint. |
+| `spec.externalCatalog.warehouse` | `string` | No | Warehouse path for Hadoop or Hive connections. |
+| `spec.externalCatalog.properties` | `map[string]string` | No | Non-secret remote connection properties. BigQuery requires `gcp.bigquery.project-id` and `warehouse`. |
+| `spec.externalCatalog.authentication` | `object` | Yes | Authentication configuration. Hadoop, Hive, and BigQuery require `IMPLICIT`; other supported methods apply to Iceberg REST. |
+| `spec.externalCatalog.authentication.type` | `string` | Yes | Authentication method: `OAUTH`, `BEARER`, `SIGV4`, `GCP`, or `IMPLICIT`. |
 | `spec.externalCatalog.authentication.clientCredentials` | `object` | Required for `OAUTH` | Secret-backed OAuth credentials. |
 | `spec.externalCatalog.authentication.clientCredentials.secretRef` | `object` | Yes with `clientCredentials` | Kubernetes Secret reference; contains a required `name` field of type `string`. |
 | `spec.externalCatalog.authentication.clientCredentials.secretRef.name` | `string` | Yes | Name of the Secret containing OAuth credentials. |
@@ -32,25 +34,59 @@ It refers to a `PolarisConnection` in the same Kubernetes namespace.
 | `spec.externalCatalog.authentication.bearerTokenSecretRef` | `object` | Required for `BEARER` | SecretKeySelector for the bearer token; has required `name` and `key` fields of type `string`. |
 | `spec.externalCatalog.authentication.bearerTokenSecretRef.name` | `string` | Yes | Name of the Secret containing the bearer token. |
 | `spec.externalCatalog.authentication.bearerTokenSecretRef.key` | `string` | Yes | Secret key containing the bearer token. |
+| `spec.externalCatalog.authentication.sigV4` | `object` | Required for `SIGV4` | AWS Signature Version 4 parameters. |
+| `spec.externalCatalog.authentication.sigV4.roleArn` | `string` | Yes | AWS IAM role ARN; must be non-empty. |
+| `spec.externalCatalog.authentication.sigV4.signingRegion` | `string` | Yes | AWS signing region; must be non-empty. |
+| `spec.externalCatalog.authentication.sigV4.roleSessionName` | `string` | No | Session name used for the assumed role. |
+| `spec.externalCatalog.authentication.sigV4.externalId` | `string` | No | AWS trust-policy external ID. |
+| `spec.externalCatalog.authentication.sigV4.signingName` | `string` | No | Overrides the SigV4 service name. |
+| `spec.externalCatalog.authentication.sigV4.sessionPolicy` | `string` | No | JSON IAM session policy. |
 | `spec.properties` | `map[string]string` | Yes | Polaris catalog properties; must include `default-base-location`. Do not put credentials here. |
-| `spec.storageConfigInfo` | `object` | Yes | Non-secret storage configuration. Provider credentials must be managed by Polaris. |
+| `spec.storageConfigInfo` | `object` | Yes | Common and provider-specific non-secret storage configuration. Provider credentials remain managed by Polaris. |
 | `spec.storageConfigInfo.storageType` | `string` | Yes | Backing storage provider: `S3`, `GCS`, `AZURE`, or `FILE`. |
 | `spec.storageConfigInfo.allowedLocations` | `array` of `string` | No | Locations usable by the catalog. |
 | `spec.storageConfigInfo.storageName` | `string` | No | Server-side storage configuration name. |
-| `spec.storageConfigInfo.endpoint` | `string` | No | S3-compatible storage endpoint; must be a URI. |
+| `spec.storageConfigInfo.endpoint` | `string` | No | S3 endpoint visible to clients; must be a URI. |
+| `spec.storageConfigInfo.endpointInternal` | `string` | No | S3 endpoint used by Polaris servers; must be a URI. |
+| `spec.storageConfigInfo.stsEndpoint` | `string` | No | Endpoint used by Polaris servers for STS requests; must be a URI. |
+| `spec.storageConfigInfo.stsUnavailable` | `boolean` | No | Disables Polaris storage credential vending through STS. |
+| `spec.storageConfigInfo.kmsUnavailable` | `boolean` | No | Disables Polaris KMS key policy updates. |
+| `spec.storageConfigInfo.credentialVendingMechanism` | `string` | No | Selects how Polaris vends scoped storage credentials. |
+| `spec.storageConfigInfo.roleArn` | `string` | No | AWS IAM role used to access catalog storage. |
+| `spec.storageConfigInfo.externalId` | `string` | No | AWS trust-policy external ID. |
+| `spec.storageConfigInfo.userArn` | `string` | No | AWS user ARN used to assume `roleArn`. |
+| `spec.storageConfigInfo.encryptionKeys` | `array` of `string` | No | KMS keys Polaris authorizes for encryption and decryption. |
+| `spec.storageConfigInfo.decryptionKeys` | `array` of `string` | No | KMS keys Polaris authorizes for decryption. |
 | `spec.storageConfigInfo.region` | `string` | No | Storage region. |
 | `spec.storageConfigInfo.pathStyleAccess` | `boolean` | No | Enables path-style S3 requests. |
+| `spec.storageConfigInfo.tenantId` | `string` | No | Azure storage tenant ID. |
+| `spec.storageConfigInfo.multiTenantAppName` | `string` | No | Azure client application name. |
+| `spec.storageConfigInfo.consentUrl` | `string` | No | Azure permissions request URL; must be a URI. |
+| `spec.storageConfigInfo.hierarchical` | `boolean` | No | Enables Azure hierarchical-namespace credential scoping. |
+| `spec.storageConfigInfo.gcsServiceAccount` | `string` | No | Google Cloud Storage service account. |
 
-`spec.externalCatalog.uri` and `spec.externalCatalog.authentication` are required for an external catalog.
-`remoteCatalogName` and non-secret `properties` are optional.
-Authentication `type` is required and is either `OAUTH` or `BEARER`.
-`OAUTH` requires `clientCredentials` with a Secret reference and URI `tokenURL`; its client ID and secret keys default to `client-id` and `client-secret`, and `scopes` is optional.
-`BEARER` requires `bearerTokenSecretRef`, a Secret key selector.
-The OAuth and bearer settings are Secret-backed; do not place credentials in catalog properties.
+`spec.externalCatalog.connectionType` is `ICEBERG_REST` by default and also supports `HADOOP`, `HIVE`, and `BIGQUERY`.
+Iceberg REST, Hadoop, and Hive connections require `uri`; Hadoop ignores its value but requires a valid `file`, `http`, or `https` URL, while Hive uses a Thrift endpoint.
+BigQuery may omit `uri` and uses Polaris' default BigQuery API URI.
+BigQuery connections require `properties` keys `gcp.bigquery.project-id` and `warehouse`.
 
-`spec.storageConfigInfo.storageType` is required and is one of `S3`, `GCS`, `AZURE`, or `FILE`.
-Optional fields are `allowedLocations`, `storageName`, URI `endpoint`, `region`, and `pathStyleAccess`.
-Provider credentials are managed by Polaris and must not be placed in `storageConfigInfo`.
+External authentication `type` supports `OAUTH`, `BEARER`, `SIGV4`, `GCP`, and `IMPLICIT`.
+Hadoop, Hive, and BigQuery connections require `IMPLICIT` authentication; OAuth, bearer, SigV4, and GCP apply only to Iceberg REST.
+`OAUTH` requires `clientCredentials` with a same-namespace Secret reference and token URL; Secret keys default to `client-id` and `client-secret`.
+`BEARER` requires a same-namespace `bearerTokenSecretRef`.
+`SIGV4` requires `sigV4.roleArn` and `sigV4.signingRegion`; its other fields are optional.
+`GCP` and `IMPLICIT` use the Polaris server's configured environment or service identity.
+The external connection configuration API is experimental in Polaris.
+Polaris does not support updating external catalog connection configuration through `UpdateCatalog`; changes require deleting and recreating the catalog.
+The controller does not write OAuth client secrets or bearer tokens to status, logs, events, or catalog properties.
+
+`spec.storageConfigInfo.storageType` is one of `S3`, `GCS`, `AZURE`, or `FILE`.
+Common fields are `allowedLocations` and `storageName`.
+S3-specific fields include `endpoint`, `endpointInternal`, `stsEndpoint`, `stsUnavailable`, `kmsUnavailable`, `credentialVendingMechanism`, `roleArn`, `externalId`, `userArn`, `encryptionKeys`, `decryptionKeys`, `region`, and `pathStyleAccess`.
+Azure fields include `tenantId`, `multiTenantAppName`, `consentUrl`, and `hierarchical`; GCS supports `gcsServiceAccount`.
+Provider credentials remain managed by Polaris and must not be placed in `storageConfigInfo`.
+
+`spec.externalCatalog.uri` and `spec.externalCatalog.authentication` are required for external Iceberg REST catalogs.
 
 
 ### Status

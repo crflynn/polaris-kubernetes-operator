@@ -1,0 +1,26 @@
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisCatalog
+metadata:
+  name: external-warehouse-sigv4
+  namespace: polaris-system
+spec:
+  connectionRef: polaris
+  catalogName: external-warehouse-sigv4
+  type: EXTERNAL
+  externalCatalog:
+    connectionType: ICEBERG_REST
+    uri: https://glue.us-east-1.amazonaws.com/iceberg
+    remoteCatalogName: analytics
+    authentication:
+      type: SIGV4
+      sigV4:
+        roleArn: arn:aws:iam::123456789012:role/polaris-remote-catalog
+        signingRegion: us-east-1
+        signingName: glue
+  properties:
+    default-base-location: s3://example-warehouse/external-sigv4/
+  storageConfigInfo:
+    storageType: S3
+    storageName: warehouse-storage
+    allowedLocations:
+      - s3://example-warehouse/external-sigv4/

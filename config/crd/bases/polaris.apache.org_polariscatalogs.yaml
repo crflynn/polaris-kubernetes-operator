@@ -54,15 +54,15 @@ spec:
                 description: connectionRef names a PolarisConnection in the same namespace.
                 type: string
               externalCatalog:
-                description: externalCatalog configures an Iceberg REST catalog. Authentication
-                  values are read from a Secret.
+                description: externalCatalog configures an external catalog connection.
+                  Secret authentication values are read from a Secret.
                 properties:
                   authentication:
-                    description: authentication configures OAuth client credentials
-                      or a bearer token.
+                    description: authentication configures the external catalog authentication
+                      method.
                     properties:
                       bearerTokenSecretRef:
-                        description: bearerTokenSecretRef references the Secret key
+                        description: bearerTokenSecretRef references a Secret key
                           containing a bearer token.
                         properties:
                           key:
@@ -87,8 +87,8 @@ spec:
                         type: object
                         x-kubernetes-map-type: atomic
                       clientCredentials:
-                        description: clientCredentials references the OAuth credentials
-                          Secret.
+                        description: clientCredentials references a Secret containing
+                          OAuth credentials.
                         properties:
                           clientIDKey:
                             default: client-id
@@ -132,12 +132,47 @@ spec:
                         x-kubernetes-validations:
                         - message: secretRef.name is required
                           rule: size(self.secretRef.name) > 0
+                      sigV4:
+                        description: sigV4 contains AWS Signature Version 4 parameters.
+                        properties:
+                          externalId:
+                            description: externalID is the optional AWS trust-policy
+                              external ID.
+                            type: string
+                          roleArn:
+                            description: roleArn is the AWS IAM role assumed by Polaris
+                              when it signs requests.
+                            minLength: 1
+                            type: string
+                          roleSessionName:
+                            description: roleSessionName is the session name used
+                              for the assumed role.
+                            type: string
+                          sessionPolicy:
+                            description: sessionPolicy is an optional JSON IAM session
+                              policy.
+                            type: string
+                          signingName:
+                            description: signingName overrides the SigV4 service name.
+                            type: string
+                          signingRegion:
+                            description: signingRegion is the AWS region used to sign
+                              requests.
+                            minLength: 1
+                            type: string
+                        required:
+                        - roleArn
+                        - signingRegion
+                        type: object
                       type:
-                        description: type selects OAuth client credentials or a bearer
-                          token.
+                        description: type selects OAuth, bearer, AWS SigV4, implicit,
+                          or GCP authentication.
                         enum:
                         - OAUTH
                         - BEARER
+                        - SIGV4
+                        - IMPLICIT
+                        - GCP
                         type: string
                     required:
                     - type
@@ -147,9 +182,20 @@ spec:
                       rule: (self.type == 'OAUTH') == has(self.clientCredentials)
                     - message: BEARER requires bearerTokenSecretRef
                       rule: (self.type == 'BEARER') == has(self.bearerTokenSecretRef)
+                    - message: SIGV4 requires sigV4 parameters
+                      rule: (self.type == 'SIGV4') == has(self.sigV4)
                     - message: bearerTokenSecretRef.name is required
                       rule: '!has(self.bearerTokenSecretRef) || size(self.bearerTokenSecretRef.name)
                         > 0'
+                  connectionType:
+                    default: ICEBERG_REST
+                    description: connectionType selects the remote catalog protocol.
+                    enum:
+                    - ICEBERG_REST
+                    - HADOOP
+                    - HIVE
+                    - BIGQUERY
+                    type: string
                   properties:
                     additionalProperties:
                       type: string
@@ -158,16 +204,33 @@ spec:
                     type: object
                   remoteCatalogName:
                     description: remoteCatalogName selects a logical catalog served
-                      by the endpoint.
+                      by an Iceberg REST endpoint.
                     type: string
                   uri:
-                    description: uri is the base URL of the remote Iceberg REST catalog.
+                    description: uri is the remote catalog URI; Hadoop requires a
+                      valid placeholder but ignores it.
                     format: uri
+                    type: string
+                  warehouse:
+                    description: warehouse is the warehouse path for Hadoop or Hive
+                      connections.
                     type: string
                 required:
                 - authentication
-                - uri
                 type: object
+                x-kubernetes-validations:
+                - message: uri is required for ICEBERG_REST, HADOOP, and HIVE connections
+                  rule: (has(self.connectionType) && self.connectionType == 'BIGQUERY')
+                    || (has(self.uri) && size(self.uri) > 0)
+                - message: BIGQUERY connections require gcp.bigquery.project-id and
+                    warehouse properties
+                  rule: '!has(self.connectionType) || self.connectionType != ''BIGQUERY''
+                    || (has(self.properties) && ''gcp.bigquery.project-id'' in self.properties
+                    && ''warehouse'' in self.properties)'
+                - message: HADOOP, HIVE, and BIGQUERY connections require IMPLICIT
+                    authentication
+                  rule: '!has(self.connectionType) || self.connectionType == ''ICEBERG_REST''
+                    || self.authentication.type == ''IMPLICIT'''
               properties:
                 additionalProperties:
                   type: string
@@ -188,16 +251,64 @@ spec:
                     items:
                       type: string
                     type: array
-                  endpoint:
-                    description: endpoint is the S3-compatible endpoint used for this
-                      catalog.
+                  consentUrl:
+                    description: consentUrl is the URL for the Azure permissions request
+                      page.
                     format: uri
+                    type: string
+                  credentialVendingMechanism:
+                    description: credentialVendingMechanism selects how Polaris vends
+                      scoped storage credentials.
+                    type: string
+                  decryptionKeys:
+                    description: decryptionKeys are KMS keys Polaris authorizes for
+                      decryption.
+                    items:
+                      type: string
+                    type: array
+                  encryptionKeys:
+                    description: encryptionKeys are KMS keys Polaris authorizes for
+                      encryption and decryption.
+                    items:
+                      type: string
+                    type: array
+                  endpoint:
+                    description: endpoint is the S3 endpoint visible to clients.
+                    format: uri
+                    type: string
+                  endpointInternal:
+                    description: endpointInternal is the S3 endpoint used by Polaris
+                      servers.
+                    format: uri
+                    type: string
+                  externalId:
+                    description: externalId is the optional AWS trust-policy external
+                      ID.
+                    type: string
+                  gcsServiceAccount:
+                    description: gcsServiceAccount is the Google Cloud Storage service
+                      account.
+                    type: string
+                  hierarchical:
+                    description: hierarchical enables Azure hierarchical-namespace
+                      credential scoping.
+                    type: boolean
+                  kmsUnavailable:
+                    description: kmsUnavailable disables Polaris KMS key policy updates.
+                    type: boolean
+                  multiTenantAppName:
+                    description: multiTenantAppName is the Azure client application
+                      name.
                     type: string
                   pathStyleAccess:
                     description: pathStyleAccess enables path-style S3 requests.
                     type: boolean
                   region:
                     description: region is the storage region.
+                    type: string
+                  roleArn:
+                    description: roleArn is the AWS IAM role used to access catalog
+                      storage.
                     type: string
                   storageName:
                     description: storageName references a server-side storage configuration.
@@ -209,6 +320,21 @@ spec:
                     - GCS
                     - AZURE
                     - FILE
+                    type: string
+                  stsEndpoint:
+                    description: stsEndpoint is the endpoint used by Polaris servers
+                      for STS requests.
+                    format: uri
+                    type: string
+                  stsUnavailable:
+                    description: stsUnavailable disables Polaris storage credential
+                      vending through STS.
+                    type: boolean
+                  tenantId:
+                    description: tenantId is the Azure storage tenant ID.
+                    type: string
+                  userArn:
+                    description: userArn is the AWS user ARN used to assume roleArn.
                     type: string
                 required:
                 - storageType

@@ -272,26 +272,42 @@ type Catalog struct {
 	EntityVersion        int64                     `json:"entityVersion"`
 }
 
-// StorageConfig is the non-secret Polaris catalog storage configuration.
+// StorageConfig is Polaris' provider-specific catalog storage configuration.
 type StorageConfig struct {
-	StorageType      string   `json:"storageType"`
-	AllowedLocations []string `json:"allowedLocations,omitempty"`
-	StorageName      string   `json:"storageName,omitempty"`
-	Endpoint         string   `json:"endpoint,omitempty"`
-	Region           string   `json:"region,omitempty"`
-	PathStyleAccess  *bool    `json:"pathStyleAccess,omitempty"`
+	StorageType                string   `json:"storageType"`
+	AllowedLocations           []string `json:"allowedLocations,omitempty"`
+	StorageName                string   `json:"storageName,omitempty"`
+	Endpoint                   string   `json:"endpoint,omitempty"`
+	EndpointInternal           string   `json:"endpointInternal,omitempty"`
+	STSEndpoint                string   `json:"stsEndpoint,omitempty"`
+	STSunavailable             *bool    `json:"stsUnavailable,omitempty"`
+	KMSUnavailable             *bool    `json:"kmsUnavailable,omitempty"`
+	CredentialVendingMechanism string   `json:"credentialVendingMechanism,omitempty"`
+	RoleARN                    string   `json:"roleArn,omitempty"`
+	ExternalID                 string   `json:"externalId,omitempty"`
+	UserARN                    string   `json:"userArn,omitempty"`
+	EncryptionKeys             []string `json:"encryptionKeys,omitempty"`
+	DecryptionKeys             []string `json:"decryptionKeys,omitempty"`
+	Region                     string   `json:"region,omitempty"`
+	PathStyleAccess            *bool    `json:"pathStyleAccess,omitempty"`
+	TenantID                   string   `json:"tenantId,omitempty"`
+	MultiTenantAppName         string   `json:"multiTenantAppName,omitempty"`
+	ConsentURL                 string   `json:"consentUrl,omitempty"`
+	Hierarchical               *bool    `json:"hierarchical,omitempty"`
+	GCSServiceAccount          string   `json:"gcsServiceAccount,omitempty"`
 }
 
-// ExternalConnectionConfig describes the remote Iceberg REST service.
+// ExternalConnectionConfig describes a remote catalog service.
 type ExternalConnectionConfig struct {
 	ConnectionType           string                 `json:"connectionType"`
 	URI                      string                 `json:"uri,omitempty"`
 	RemoteCatalogName        string                 `json:"remoteCatalogName,omitempty"`
+	Warehouse                string                 `json:"warehouse,omitempty"`
 	Properties               map[string]string      `json:"properties,omitempty"`
 	AuthenticationParameters ExternalAuthentication `json:"authenticationParameters"`
 }
 
-// ExternalAuthentication contains credentials sent only to Polaris on catalog creation.
+// ExternalAuthentication contains authentication parameters sent to Polaris at catalog creation.
 type ExternalAuthentication struct {
 	AuthenticationType string   `json:"authenticationType"`
 	TokenURI           string   `json:"tokenUri,omitempty"`
@@ -299,6 +315,12 @@ type ExternalAuthentication struct {
 	ClientSecret       string   `json:"clientSecret,omitempty"`
 	Scopes             []string `json:"scopes,omitempty"`
 	BearerToken        string   `json:"bearerToken,omitempty"`
+	RoleARN            string   `json:"roleArn,omitempty"`
+	RoleSessionName    string   `json:"roleSessionName,omitempty"`
+	ExternalID         string   `json:"externalId,omitempty"`
+	SigningRegion      string   `json:"signingRegion,omitempty"`
+	SigningName        string   `json:"signingName,omitempty"`
+	SessionPolicy      string   `json:"sessionPolicy,omitempty"`
 }
 
 type createCatalogRequest struct {
