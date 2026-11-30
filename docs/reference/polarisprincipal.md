@@ -11,17 +11,17 @@ The controller uses the referenced `PolarisConnection` and maintains a Kubernete
 
 ## Fields
 
-| Field | Required | Description |
-|---|---|---|
-| `metadata.name` | Yes | Kubernetes name for this resource. |
-| `metadata.namespace` | Yes | Namespace containing this resource, its connection, and credentials Secret. |
-| `spec.connectionRef` | Yes | Name of the same-namespace `PolarisConnection` used to manage the principal. |
-| `spec.principalName` | Yes | Polaris principal name; 1–256 characters and may differ from the Kubernetes name. |
-| `spec.properties` | No | Non-secret Polaris principal properties. |
-| `spec.credentialsSecretName` | Yes | Name of the same-namespace Secret created and maintained by the controller; minimum length 1. |
-| `spec.credentialsSecretTemplate.metadata.labels` | No | Labels merged into and reconciled on the credentials Secret. |
-| `spec.credentialsSecretTemplate.metadata.annotations` | No | Annotations merged into and reconciled on the credentials Secret. |
-| `spec.credentialRotationRequestID` | No | Positive integer request ID for one explicit credential rotation when greater than the last completed ID. Increase it for each request; removing it does not rotate credentials. |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `metadata.name` | `string` | Yes | Kubernetes name for this resource. |
+| `metadata.namespace` | `string` | Yes | Namespace containing this resource, its connection, and credentials Secret. |
+| `spec.connectionRef` | `string` | Yes | Name of the same-namespace `PolarisConnection` used to manage the principal. |
+| `spec.principalName` | `string` | Yes | Polaris principal name; 1–256 characters and may differ from the Kubernetes name. |
+| `spec.properties` | `map[string]string` | No | Non-secret Polaris principal properties. |
+| `spec.credentialsSecretName` | `string` | Yes | Name of the same-namespace Secret created and maintained by the controller; minimum length 1. |
+| `spec.credentialsSecretTemplate.metadata.labels` | `map[string]string` | No | Labels merged into and reconciled on the credentials Secret. |
+| `spec.credentialsSecretTemplate.metadata.annotations` | `map[string]string` | No | Annotations merged into and reconciled on the credentials Secret. |
+| `spec.credentialRotationRequestID` | `integer` (`int64`) | No | Positive integer request ID for one explicit credential rotation when greater than the last completed ID. Increase it for each request; removing it does not rotate credentials. |
 
 No field in this resource has a declared non-empty default.
 
@@ -36,7 +36,7 @@ When the resource is deleted, the controller deletes the Polaris principal befor
 Other status fields record the Polaris entity version, credential Secret resource version, last attempted rotation request ID, last successful reconciliation time, and label or annotation keys managed by the template.
 All fields in this status schema are optional.
 
-| Field | Schema type | Meaning |
+| Field | Type | Description |
 |---|---|---|
 | `conditions` | `array` of Kubernetes conditions | Condition entries are keyed by `type`; the controller writes `Ready` for principal state and `CredentialsReady` for credential state. |
 | `observedGeneration` | `integer` (`int64`) | Generation last reconciled. |

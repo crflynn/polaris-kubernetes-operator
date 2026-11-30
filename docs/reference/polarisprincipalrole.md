@@ -11,14 +11,14 @@ It uses a `PolarisConnection` to reconcile the role and its non-secret propertie
 
 ## Fields
 
-| Field | Required | Description |
-|---|---|---|
-| `metadata.name` | Yes | Kubernetes name for this resource. |
-| `metadata.namespace` | Yes | Namespace containing this resource and referenced connection. |
-| `spec.connectionRef` | Yes | Name of the same-namespace `PolarisConnection`. |
-| `spec.roleName` | Yes | Polaris role name, 1–256 characters; may differ from the Kubernetes name. |
-| `spec.federated` | No | Whether the principal role is managed by an external identity provider; omitted defaults to `false`. Polaris does not support changing this value after creation. |
-| `spec.properties` | No | Non-secret Polaris role properties. |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `metadata.name` | `string` | Yes | Kubernetes name for this resource. |
+| `metadata.namespace` | `string` | Yes | Namespace containing this resource and referenced connection. |
+| `spec.connectionRef` | `string` | Yes | Name of the same-namespace `PolarisConnection`. |
+| `spec.roleName` | `string` | Yes | Polaris role name, 1–256 characters; may differ from the Kubernetes name. |
+| `spec.federated` | `boolean` | No | Whether the principal role is managed by an external identity provider; omitted defaults to `false`. Polaris does not support changing this value after creation. |
+| `spec.properties` | `map[string]string` | No | Non-secret Polaris role properties. |
 
 ## Behavior and status
 
@@ -30,7 +30,7 @@ The API explicitly notes that Polaris does not support changing `federated` afte
 The status also records Polaris' entity version and the last successful reconciliation time.
 All fields in this status schema are optional.
 
-| Field | Schema type | Meaning |
+| Field | Type | Description |
 |---|---|---|
 | `conditions` | `array` of Kubernetes conditions | Condition entries are keyed by `type`; the controller writes `Ready` for principal-role state. |
 | `observedGeneration` | `integer` (`int64`) | Generation last reconciled. |

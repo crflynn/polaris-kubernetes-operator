@@ -11,12 +11,12 @@ Both role resources must be in the binding's namespace.
 
 ## Fields
 
-| Field | Required | Description |
-|---|---|---|
-| `metadata.name` | Yes | Kubernetes name for this resource. |
-| `metadata.namespace` | Yes | Namespace containing this binding and both role resources. |
-| `spec.principalRoleRef` | Yes | Name of the same-namespace `PolarisPrincipalRole`. |
-| `spec.catalogRoleRef` | Yes | Name of the same-namespace `PolarisCatalogRole`. |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `metadata.name` | `string` | Yes | Kubernetes name for this resource. |
+| `metadata.namespace` | `string` | Yes | Namespace containing this binding and both role resources. |
+| `spec.principalRoleRef` | `string` | Yes | Name of the same-namespace `PolarisPrincipalRole`. |
+| `spec.catalogRoleRef` | `string` | Yes | Name of the same-namespace `PolarisCatalogRole`. |
 
 ## Behavior and status
 
@@ -26,7 +26,7 @@ Status records observed resource references, remote role and catalog names, and 
 The controller revokes the Polaris role assignment when this binding is deleted.
 All fields in this status schema are optional.
 
-| Field | Schema type | Meaning |
+| Field | Type | Description |
 | --- | --- | --- |
 | `conditions` | `array` of Kubernetes conditions | Condition entries are keyed by `type`; the controller writes `Ready` for assignment reconciliation state. |
 | `observedGeneration` | `integer` (`int64`) | Generation last reconciled by the controller. |

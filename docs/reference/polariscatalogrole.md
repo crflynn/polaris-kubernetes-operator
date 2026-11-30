@@ -11,13 +11,13 @@ It identifies the catalog through a same-namespace `PolarisCatalog` reference an
 
 ## Fields
 
-| Field | Required | Description |
-|---|---|---|
-| `metadata.name` | Yes | Kubernetes name for this resource. |
-| `metadata.namespace` | Yes | Namespace containing this resource and referenced catalog. |
-| `spec.catalogRef` | Yes | Name of the same-namespace `PolarisCatalog`. |
-| `spec.catalogRoleName` | Yes | Polaris role name, 1–256 characters; may differ from the Kubernetes name. |
-| `spec.properties` | No | Non-secret Polaris role properties. |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `metadata.name` | `string` | Yes | Kubernetes name for this resource. |
+| `metadata.namespace` | `string` | Yes | Namespace containing this resource and referenced catalog. |
+| `spec.catalogRef` | `string` | Yes | Name of the same-namespace `PolarisCatalog`. |
+| `spec.catalogRoleName` | `string` | Yes | Polaris role name, 1–256 characters; may differ from the Kubernetes name. |
+| `spec.properties` | `map[string]string` | No | Non-secret Polaris role properties. |
 
 ## Behavior and status
 
@@ -26,7 +26,7 @@ Status records the observed catalog reference, remote catalog name, connection r
 On deletion, the controller deletes the Polaris catalog role before removing its finalizer.
 All fields in this status schema are optional.
 
-| Field | Schema type | Meaning |
+| Field | Type | Description |
 | --- | --- | --- |
 | `conditions` | `array` of Kubernetes conditions | Condition entries are keyed by `type`; the controller writes `Ready` for role reconciliation state. |
 | `observedGeneration` | `integer` (`int64`) | Generation last reconciled by the controller. |

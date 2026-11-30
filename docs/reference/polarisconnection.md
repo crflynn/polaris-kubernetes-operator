@@ -11,17 +11,29 @@ It is namespaced, and all Secret references are resolved in the same Kubernetes 
 
 ## Fields
 
-| Field | Required | Default or constraints | Description |
+| Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `spec.managementURL` | Yes | URI | Base URL for the Polaris Management Service API. |
-| `spec.catalogURL` | No | URI | Base URL for the Polaris Catalog Service API, ending before its `/v1` path. |
-| `spec.tokenURL` | No | URI | OAuth token endpoint; not needed for bearer-token authentication. |
-| `spec.realm` | No | — | Realm value sent in the configured realm header. |
-| `spec.realmHeader` | No | `Polaris-Realm` | HTTP header used to send realm context. |
-| `spec.auth` | Yes | Exactly one authentication choice is required. | Authentication settings; see below. |
-| `spec.tls` | No | — | Optional CA bundle for private or self-managed endpoints. |
-| `spec.timeoutSeconds` | No | `10`; integer from `1` to `300` | Per-request timeout used by the connection check. |
-| `spec.enableBetaGenericTables` | No | `false` | Explicit opt-in to the Polaris 1.8 beta Generic Table API. |
+| `spec.managementURL` | `string` | Yes | Base URL for the Polaris Management Service API; must be a URI. |
+| `spec.catalogURL` | `string` | No | Base URL for the Polaris Catalog Service API, ending before its `/v1` path; must be a URI. |
+| `spec.tokenURL` | `string` | No | OAuth token endpoint; must be a URI and is not needed for bearer-token authentication. |
+| `spec.realm` | `string` | No | Realm value sent in the configured realm header. |
+| `spec.realmHeader` | `string` | No | HTTP header used to send realm context. Defaults to `Polaris-Realm`. |
+| `spec.auth` | `object` | Yes | Exactly one authentication choice is required; see its member fields below. |
+| `spec.auth.clientCredentials` | `object` | One of two authentication choices | OAuth client credentials; configure this or `bearerTokenSecretRef`, but not both. |
+| `spec.auth.clientCredentials.secretRef` | `object` | Yes with `clientCredentials` | Kubernetes Secret reference; contains a required `name` field of type `string`. |
+| `spec.auth.clientCredentials.secretRef.name` | `string` | Yes | Name of the Secret containing OAuth credentials. |
+| `spec.auth.clientCredentials.clientIDKey` | `string` | No | Secret key containing the OAuth client ID. Defaults to `client-id`. |
+| `spec.auth.clientCredentials.clientSecretKey` | `string` | No | Secret key containing the OAuth client secret. Defaults to `client-secret`. |
+| `spec.auth.clientCredentials.scopes` | `array` of `string` | No | OAuth scopes sent as a space-delimited value. |
+| `spec.auth.bearerTokenSecretRef` | `object` | One of two authentication choices | SecretKeySelector containing a bearer token; has required `name` and `key` fields of type `string`. |
+| `spec.auth.bearerTokenSecretRef.name` | `string` | Yes | Name of the Secret containing the bearer token. |
+| `spec.auth.bearerTokenSecretRef.key` | `string` | Yes | Secret key containing the bearer token. |
+| `spec.tls` | `object` | No | Optional TLS trust configuration; contains `caSecretRef` when set. |
+| `spec.tls.caSecretRef` | `object` | Yes when `tls` is set | SecretKeySelector for PEM-encoded CA certificates; has required `name` and `key` fields of type `string`. |
+| `spec.tls.caSecretRef.name` | `string` | Yes | Name of the Secret containing the CA bundle. |
+| `spec.tls.caSecretRef.key` | `string` | Yes | Secret key containing the PEM-encoded CA bundle. |
+| `spec.timeoutSeconds` | `integer` (`int32`) | No | Per-request timeout used by the connection check. Defaults to `10`; valid range is `1`–`300`. |
+| `spec.enableBetaGenericTables` | `boolean` | No | Explicit opt-in to the Polaris 1.8 beta Generic Table API. Defaults to `false`. |
 
 `spec.auth.clientCredentials.secretRef.name` is required when using OAuth client credentials.
 Optional `clientIDKey` and `clientSecretKey` default to `client-id` and `client-secret` respectively, and `scopes` is sent as a space-delimited OAuth scope value.
@@ -30,6 +42,7 @@ Exactly one of `clientCredentials` and `bearerTokenSecretRef` must be configured
 
 `spec.tls.caSecretRef` is a Kubernetes Secret key selector for a PEM-encoded CA bundle and requires `name` and `key`.
 
+
 ### Status
 
 The `Ready` condition reports whether management authentication and endpoint checks succeeded.
@@ -37,7 +50,7 @@ On success, status records the checked management and catalog URLs, advertised c
 The catalog URL and separator are reported only when obtained by the check.
 All fields in this status schema are optional.
 
-| Field | Schema type | Meaning |
+| Field | Type | Description |
 | --- | --- | --- |
 | `conditions` | `array` of Kubernetes conditions | Condition entries are keyed by `type`; the controller writes `Ready` to report endpoint-check and authentication state. |
 | `observedGeneration` | `integer` (`int64`) | Most recent resource generation observed by the controller. |

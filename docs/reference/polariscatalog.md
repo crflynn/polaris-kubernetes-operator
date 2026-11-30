@@ -11,14 +11,35 @@ It refers to a `PolarisConnection` in the same Kubernetes namespace.
 
 ## Fields
 
-| Field | Required | Default or constraints | Description |
+| Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `spec.connectionRef` | Yes | Same namespace | Name of the `PolarisConnection` used to access Polaris. |
-| `spec.catalogName` | Yes | 1–256 characters | Catalog name used by Polaris; it can differ from the Kubernetes object name. |
-| `spec.type` | No | `INTERNAL`; `INTERNAL` or `EXTERNAL` | Catalog kind. |
-| `spec.externalCatalog` | Required for `EXTERNAL`; otherwise absent | — | External Iceberg REST endpoint and authentication configuration. |
-| `spec.properties` | Yes | Must include `default-base-location` | Polaris catalog properties; do not put credentials here. |
-| `spec.storageConfigInfo` | Yes | — | Non-secret storage configuration. |
+| `spec.connectionRef` | `string` | Yes | Name of the `PolarisConnection` used to access Polaris. The reference must be in the same namespace. |
+| `spec.catalogName` | `string` | Yes | Catalog name used by Polaris; it can differ from the Kubernetes object name. Must contain 1–256 characters. |
+| `spec.type` | `string` | No | Catalog kind. Defaults to `INTERNAL`; valid values are `INTERNAL` and `EXTERNAL`. |
+| `spec.externalCatalog` | `object` | Required for `EXTERNAL`; otherwise absent | External Iceberg REST endpoint and authentication configuration. |
+| `spec.externalCatalog.uri` | `string` | Yes for `EXTERNAL` | Base URL of the remote Iceberg REST catalog; must be a URI. |
+| `spec.externalCatalog.remoteCatalogName` | `string` | No | Optional logical catalog name served by the endpoint. |
+| `spec.externalCatalog.properties` | `map[string]string` | No | Non-secret remote connection properties. |
+| `spec.externalCatalog.authentication` | `object` | Yes for `EXTERNAL` | Selects OAuth client credentials or bearer-token authentication. |
+| `spec.externalCatalog.authentication.type` | `string` | Yes | Authentication method: `OAUTH` or `BEARER`. |
+| `spec.externalCatalog.authentication.clientCredentials` | `object` | Required for `OAUTH` | Secret-backed OAuth credentials. |
+| `spec.externalCatalog.authentication.clientCredentials.secretRef` | `object` | Yes with `clientCredentials` | Kubernetes Secret reference; contains a required `name` field of type `string`. |
+| `spec.externalCatalog.authentication.clientCredentials.secretRef.name` | `string` | Yes | Name of the Secret containing OAuth credentials. |
+| `spec.externalCatalog.authentication.clientCredentials.tokenURL` | `string` | Yes | OAuth token endpoint; must be a URI. |
+| `spec.externalCatalog.authentication.clientCredentials.clientIDKey` | `string` | No | Secret key containing the client ID. Defaults to `client-id`. |
+| `spec.externalCatalog.authentication.clientCredentials.clientSecretKey` | `string` | No | Secret key containing the client secret. Defaults to `client-secret`. |
+| `spec.externalCatalog.authentication.clientCredentials.scopes` | `array` of `string` | No | OAuth scopes. |
+| `spec.externalCatalog.authentication.bearerTokenSecretRef` | `object` | Required for `BEARER` | SecretKeySelector for the bearer token; has required `name` and `key` fields of type `string`. |
+| `spec.externalCatalog.authentication.bearerTokenSecretRef.name` | `string` | Yes | Name of the Secret containing the bearer token. |
+| `spec.externalCatalog.authentication.bearerTokenSecretRef.key` | `string` | Yes | Secret key containing the bearer token. |
+| `spec.properties` | `map[string]string` | Yes | Polaris catalog properties; must include `default-base-location`. Do not put credentials here. |
+| `spec.storageConfigInfo` | `object` | Yes | Non-secret storage configuration. Provider credentials must be managed by Polaris. |
+| `spec.storageConfigInfo.storageType` | `string` | Yes | Backing storage provider: `S3`, `GCS`, `AZURE`, or `FILE`. |
+| `spec.storageConfigInfo.allowedLocations` | `array` of `string` | No | Locations usable by the catalog. |
+| `spec.storageConfigInfo.storageName` | `string` | No | Server-side storage configuration name. |
+| `spec.storageConfigInfo.endpoint` | `string` | No | S3-compatible storage endpoint; must be a URI. |
+| `spec.storageConfigInfo.region` | `string` | No | Storage region. |
+| `spec.storageConfigInfo.pathStyleAccess` | `boolean` | No | Enables path-style S3 requests. |
 
 `spec.externalCatalog.uri` and `spec.externalCatalog.authentication` are required for an external catalog.
 `remoteCatalogName` and non-secret `properties` are optional.
@@ -31,6 +52,7 @@ The OAuth and bearer settings are Secret-backed; do not place credentials in cat
 Optional fields are `allowedLocations`, `storageName`, URI `endpoint`, `region`, and `pathStyleAccess`.
 Provider credentials are managed by Polaris and must not be placed in `storageConfigInfo`.
 
+
 ### Status
 
 The `Ready` condition indicates that Polaris returned a matching catalog state.
@@ -38,7 +60,7 @@ Status also records observed generation, Polaris entity version, and last succes
 For external catalogs, status records the authentication Secret name and resource version plus a hash of the non-secret authentication configuration.
 All fields in this status schema are optional.
 
-| Field | Schema type | Meaning |
+| Field | Type | Description |
 | --- | --- | --- |
 | `conditions` | `array` of Kubernetes conditions | Condition entries are keyed by `type`; the controller writes `Ready` for catalog reconciliation state. |
 | `observedGeneration` | `integer` (`int64`) | Generation last reconciled by the controller. |
