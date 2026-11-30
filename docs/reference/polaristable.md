@@ -1,0 +1,78 @@
+# PolarisTable
+
+`PolarisTable` observes or registers an existing Iceberg table's metadata location in Polaris.
+It does not create or manage the table's data or Iceberg metadata commits.
+
+## API
+
+- API version: `polaris.apache.org/v1alpha1`
+- Kind: `PolarisTable`
+- Scope: Namespaced
+
+## Fields
+
+| Field | Required | Default or constraints | Description |
+| --- | --- | --- | --- |
+| `spec.catalogRef` | Yes | Non-empty; same Kubernetes namespace | Name of the `PolarisCatalog`. |
+| `spec.namespace` | Yes | 1–32 non-empty strings | Ordered Polaris namespace path. |
+| `spec.tableName` | Yes | Non-empty | Polaris table identifier. |
+| `spec.metadataLocation` | No | Required for `ownershipMode: Enforce` | Existing Iceberg metadata file location used to register an absent table. |
+| `spec.ownershipMode` | No | `Observe`; `Observe`, `Adopt`, or `Enforce` | Controls whether the operator only observes or may register the table. |
+| `spec.deletionPolicy` | No | `Orphan`; `Orphan`, `Unregister`, or `Delete` | Remote cleanup policy; non-`Orphan` values require `Enforce`. |
+
+`Unregister` removes the catalog registration without deleting table files.
+`Delete` requests remote table deletion.
+
+### Status
+
+The `Ready` condition indicates that the table registration was observed successfully.
+The `Drifted` condition and `driftedFields` report a mismatch in `metadataLocation` when one is specified.
+Status records the remote catalog, namespace, table name, observed metadata location, observed generation, and last successful observation.
+All fields in this status schema are optional.
+
+| Field | Schema type | Meaning |
+| --- | --- | --- |
+| `conditions` | `array` of Kubernetes conditions | Condition entries are keyed by `type`; `Ready` reports registration observation, and `Drifted` reports a specified `metadataLocation` mismatch. |
+| `observedGeneration` | `integer` (`int64`) | Latest resource generation reconciled by the controller. |
+| `remoteCatalogName` | `string` | Recorded Polaris catalog identity. |
+| `remoteNamespace` | `array` of strings | Recorded Polaris namespace path. |
+| `remoteTableName` | `string` | Recorded Polaris table name. |
+| `remoteMetadataLocation` | `string` | Observed Iceberg metadata file location in Polaris. |
+| `driftedFields` | `array` of strings | Registration fields differing from the desired state, currently `metadataLocation` when specified. |
+| `lastReconciledTime` | `string` (`date-time`) | Time of the last successful observation. |
+
+## Reconciliation behavior and limits
+
+The controller requires a Ready referenced catalog and its Ready connection.
+`Observe` and `Adopt` read an existing Polaris registration but do not register an absent table; `Enforce` registers an absent table using `metadataLocation`.
+Enforce mode only registers a missing table and never overwrites an existing registration.
+After the remote identity is recorded in `Adopt` or `Enforce`, the catalog, namespace, or table identity cannot be changed.
+A specified metadata location is checked and reported as drift if Polaris reports a different location; it does not modify an existing registration.
+
+The default deletion policy, `Orphan`, leaves the registration in Polaris.
+`Unregister` and `Delete` are honored only in `Enforce` mode.
+The Polaris table engine remains responsible for Iceberg metadata commits; this resource manages the Polaris registration, not the table contents.
+
+## Example
+
+This example expects the Iceberg table and metadata file to already exist at the supplied location.
+
+```yaml
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisTable
+metadata:
+  name: transactions
+  namespace: polaris-system
+spec:
+  catalogRef: warehouse
+  namespace:
+    - finance
+    - reporting
+  tableName: transactions-2025
+  metadataLocation: s3://example-warehouse/data/finance/reporting/transactions-2025/metadata/v1.metadata.json
+  ownershipMode: Enforce
+```
+
+## Examples
+
+- [Iceberg table registration](https://github.com/crflynn/polaris-kubernetes-operator/blob/main/examples/data-plane/table.yaml)

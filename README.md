@@ -9,12 +9,15 @@ The operator does not write directly to the Polaris metastore.
 ## Project status
 
 Connection, catalog, governance, policy, namespace, table, view, and generic-table reconciliation are implemented.
+All 14 custom-resource controllers are implemented.
 Semantic models and shares are not currently managed by the operator.
+PolarisTable, PolarisView, and PolarisGenericTable manage Polaris catalog registrations only; they do not manage underlying data or Iceberg metadata commits.
 
 ## Prerequisites
 
-- Go 1.26.5, Just 1.42.4, Helm 3.17.3, Kind 0.33.0, kubectl 1.37.0, Kustomize 5.8.1, and K9s 0.51.0, all pinned in `mise.toml`.
-- Docker Engine or another Docker-compatible container runtime for building images and running the Kind-backed suite.
+- Use mise 2026.11.15 or newer; the project CI pins 2026.11.15.
+- Go 1.26.5, Just 1.42.4, Helm 4.3.2, Kind 0.33.0, kubectl 1.37.0, Kustomize 5.8.1, K9s 0.51.0, uv 0.13.10, and Zensical 0.1.4 are pinned in `mise.toml`.
+- Docker Engine or another Docker-compatible container runtime is needed to build images and run the Kind-backed suite.
 - A Polaris endpoint is needed only for live acceptance; the Kind E2E suite uses an in-cluster mock Polaris API.
 
 Install the pinned tools with:
@@ -56,6 +59,25 @@ mise exec -C . -- just test-e2e
 
 The `test-e2e` recipe creates the isolated `polaris-kubernetes-operator-test-e2e` Kind cluster, builds and loads the manager image, smoke-installs the Helm chart, validates examples against the installed CRD schemas using server-side dry run, checks manager metrics, and reconciles connection and catalog resources against an in-cluster mock Polaris API.
 It deletes the cluster on exit.
+
+## Documentation
+
+User documentation is in `docs/` and is built with Zensical, pinned in `mise.toml`.
+Build the site from the repository root with:
+
+```sh
+mise exec -C . -- just docs
+```
+
+The generated site is written to `site/`.
+Preview it locally with:
+
+```sh
+mise exec -C . -- just docs-serve
+```
+
+The preview server listens at `http://localhost:8000`.
+The `docs-pkgsite` recipe serves Go package documentation separately.
 
 ## Releasing
 

@@ -1,0 +1,81 @@
+# PolarisGenericTable
+
+`PolarisGenericTable` observes or creates a Polaris Generic Table, a Polaris 1.8 beta resource for non-Iceberg table formats.
+Use it only when the Polaris server supports the beta Generic Table API and the referenced connection explicitly enables it.
+
+## API
+
+- API version: `polaris.apache.org/v1alpha1`
+- Kind: `PolarisGenericTable`
+- Scope: Namespaced
+
+## Fields
+
+| Field | Required | Default or constraints | Description |
+| --- | --- | --- | --- |
+| `spec.catalogRef` | Yes | Non-empty; same Kubernetes namespace | Name of the `PolarisCatalog`. |
+| `spec.namespace` | Yes | 1–32 non-empty strings | Ordered Polaris namespace path. |
+| `spec.tableName` | Yes | Non-empty | Polaris Generic Table name. |
+| `spec.format` | Yes | Non-empty | Generic table format identifier, such as `delta` or `csv`. |
+| `spec.baseLocation` | No | — | Optional backing data location. |
+| `spec.doc` | No | — | Optional table description. |
+| `spec.properties` | No | — | Optional user-defined properties. |
+| `spec.ownershipMode` | No | `Observe`; `Observe`, `Adopt`, or `Enforce` | Controls whether the operator only observes or may create the table. |
+| `spec.deletionPolicy` | No | `Orphan`; `Orphan` or `Delete` | Remote cleanup policy; `Delete` requires `Enforce`. |
+
+### Status
+
+The `Ready` condition reports a successful observation or creation.
+Status records the remote catalog, namespace, table name, format, base location, observed generation, and last successful reconciliation time.
+The `Drifted` condition and `driftedFields` list differences in requested format, non-empty base location or description, or provided properties.
+All fields in this status schema are optional.
+
+| Field | Schema type | Meaning |
+| --- | --- | --- |
+| `conditions` | `array` of Kubernetes conditions | Condition entries are keyed by `type`; `Ready` reports the reconciliation outcome, and `Drifted` reports differences in requested fields. |
+| `observedGeneration` | `integer` (`int64`) | Generation last reconciled by the controller. |
+| `remoteCatalogName` | `string` | Resolved Polaris catalog identity. |
+| `remoteNamespace` | `array` of strings | Resolved Polaris namespace path. |
+| `remoteTableName` | `string` | Observed Polaris Generic Table name. |
+| `remoteFormat` | `string` | Format reported by Polaris. |
+| `remoteBaseLocation` | `string` | Optional backing location reported by Polaris. |
+| `driftedFields` | `array` of strings | Requested fields differing from Polaris, including format, non-empty base location or description, or provided properties. |
+| `lastReconciledTime` | `string` (`date-time`) | Time of the last successful remote observation or mutation. |
+
+## Reconciliation behavior and limits
+
+The controller requires a Ready referenced catalog and connection, `spec.enableBetaGenericTables: true` on the referenced connection, and a reported catalog service URL.
+Polaris does not advertise this beta API through `/v1/config`, and the controller does not enable the API automatically; confirm server support yourself.
+`Observe` and `Adopt` read an existing remote generic table but do not create an absent one; `Enforce` creates it when absent.
+Existing remote fields are observed and drift is reported, but the controller does not update existing generic-table fields.
+After status records the remote identity in `Adopt` or `Enforce`, changing the catalog, namespace, or table identity is rejected.
+
+The default deletion policy, `Orphan`, leaves the remote table in place.
+`Delete` is honored only in `Enforce` mode and calls the Polaris Generic Table delete API when removing the Kubernetes resource.
+
+## Example
+
+The connection referenced by catalog `warehouse` must set `enableBetaGenericTables: true`, and the server must support the beta API.
+
+```yaml
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisGenericTable
+metadata:
+  name: reference-codes
+  namespace: polaris-system
+spec:
+  catalogRef: warehouse
+  namespace:
+    - finance
+    - reporting
+  tableName: reference-codes
+  format: csv
+  baseLocation: s3://example-warehouse/data/finance/reporting/reference-codes/
+  doc: Reference codes shared by finance datasets.
+  ownershipMode: Enforce
+```
+
+## Examples
+
+- [Generic Table resource](https://github.com/crflynn/polaris-kubernetes-operator/blob/main/examples/data-plane/generic-table.yaml)
+- [Acceptance connection enabling the beta API](https://github.com/crflynn/polaris-kubernetes-operator/blob/main/test/acceptance/config/polaris-connection.yaml)

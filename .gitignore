@@ -32,3 +32,6 @@ go.work
 
 dist/charts/
 .worktrees/
+
+# Generated documentation site
+site/
