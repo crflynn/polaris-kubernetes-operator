@@ -1,5 +1,6 @@
 repository:
   description: Kubernetes operator for Polaris policy management
+  homepage: https://crflynn.github.io/polaris-kubernetes-operator/
   visibility: public
   default_branch: main
   has_issues: true
