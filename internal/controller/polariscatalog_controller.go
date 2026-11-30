@@ -240,6 +240,15 @@ func (r *PolarisCatalogReconciler) externalConnectionConfig(ctx context.Context,
 	if result.ConnectionType == "" {
 		result.ConnectionType = "ICEBERG_REST"
 	}
+	switch result.ConnectionType {
+	case "ICEBERG_REST":
+	case "HADOOP", "HIVE", "BIGQUERY":
+		if config.Authentication.Type != "IMPLICIT" {
+			return nil, "", "", fmt.Errorf("%s external catalog connections require IMPLICIT authentication", result.ConnectionType)
+		}
+	default:
+		return nil, "", "", fmt.Errorf("unsupported external catalog connection type %q", result.ConnectionType)
+	}
 	auth := polarisclient.ExternalAuthentication{AuthenticationType: config.Authentication.Type}
 	var secretName, secretVersion string
 	switch config.Authentication.Type {

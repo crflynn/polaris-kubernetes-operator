@@ -40,6 +40,11 @@ const (
 	testBearerAuthorization          = "Bearer test-token"
 	testCatalogReady                 = readyConditionType
 	testAuthTypeOAuth                = "OAUTH"
+	testAuthTypeGCP                  = "GCP"
+	testAuthTypeImplicit             = "IMPLICIT"
+	testAuthTypeSigV4                = "SIGV4"
+	testFederatedRoleARN             = "arn:aws:iam::123456789012:role/catalog"
+	testAWSRegion                    = "us-east-1"
 	testDefaultNamespace             = "default"
 	testAuthSecretName               = "auth"
 	testAnalyticsOwner               = "analytics"
@@ -166,7 +171,7 @@ func TestPolarisCatalogReconcileCreatesAndUpdatesCatalog(t *testing.T) {
 				UserARN:        "arn:aws:iam::123456789012:user/polaris",
 				EncryptionKeys: []string{"arn:aws:kms:us-east-1:123456789012:key/encrypt"},
 				DecryptionKeys: []string{"arn:aws:kms:us-east-1:123456789012:key/decrypt"},
-				Region:         "us-east-1", PathStyleAccess: &pathStyleAccess,
+				Region:         testAWSRegion, PathStyleAccess: &pathStyleAccess,
 			},
 		},
 	}
@@ -194,7 +199,7 @@ func assertCatalogCreationAndSteadyState(t *testing.T, ctx context.Context, reco
 	}
 	storage := (*remote).StorageConfigInfo
 	if storage.Endpoint != "http://rustfs:9000" || storage.EndpointInternal != "http://rustfs.internal:9000" ||
-		storage.STSEndpoint != "http://sts.internal:9000" || storage.Region != "us-east-1" ||
+		storage.STSEndpoint != "http://sts.internal:9000" || storage.Region != testAWSRegion ||
 		storage.STSunavailable == nil || !*storage.STSunavailable ||
 		storage.KMSUnavailable == nil || !*storage.KMSUnavailable ||
 		storage.CredentialVendingMechanism != "STS" ||
@@ -296,37 +301,67 @@ func TestExternalConnectionConfigMapsFederationAndAuthentication(t *testing.T) {
 		wantAuthType    string
 		wantRoleARN     string
 		wantSigningName string
+		wantError       string
 	}{
 		{
-			name: "Hadoop with SigV4", connectionType: "HADOOP", warehouse: "s3://warehouse",
-			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{
-				Type: "SIGV4",
-				SigV4: &polarisv1alpha1.PolarisExternalCatalogSigV4{
-					RoleARN:       "arn:aws:iam::123456789012:role/catalog",
-					SigningRegion: "us-east-1", RoleSessionName: "polaris",
-					ExternalID: "trust-id", SigningName: "glue", SessionPolicy: `{"Version":"2012-10-17"}`,
-				},
-			},
-			wantAuthType: "SIGV4", wantRoleARN: "arn:aws:iam::123456789012:role/catalog", wantSigningName: "glue",
+			name: "Hadoop with implicit auth", connectionType: "HADOOP", warehouse: "s3://warehouse",
+			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{Type: testAuthTypeImplicit},
+			wantAuthType:   testAuthTypeImplicit,
 		},
 		{
-			name: "Hive with GCP auth", connectionType: "HIVE", warehouse: "s3a://warehouse",
-			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{Type: "GCP"},
-			wantAuthType:   "GCP",
+			name: "Hive with implicit auth", connectionType: "HIVE", warehouse: "s3a://warehouse",
+			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{Type: testAuthTypeImplicit},
+			wantAuthType:   testAuthTypeImplicit,
 		},
 		{
 			name: "BigQuery with implicit auth", connectionType: "BIGQUERY",
-			properties:     map[string]string{"gcp.bigquery.project-id": "analytics", "warehouse": "gs://warehouse"},
-			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{Type: "IMPLICIT"},
-			wantAuthType:   "IMPLICIT",
+			properties:     map[string]string{"gcp.bigquery.project-id": "analytics", testWarehouseCatalogName: "gs://warehouse"},
+			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{Type: testAuthTypeImplicit},
+			wantAuthType:   testAuthTypeImplicit,
 		},
 		{
-			name: "default Iceberg REST connection", uri: "https://catalog.example.com",
-			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{Type: "GCP"},
-			wantAuthType:   "GCP",
+			name: "Iceberg REST with GCP auth", uri: "https://catalog.example.com",
+			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{Type: testAuthTypeGCP},
+			wantAuthType:   testAuthTypeGCP,
+		},
+		{
+			name: "Iceberg REST with SigV4", uri: "https://catalog.example.com",
+			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{
+				Type: testAuthTypeSigV4,
+				SigV4: &polarisv1alpha1.PolarisExternalCatalogSigV4{
+					RoleARN:       testFederatedRoleARN,
+					SigningRegion: testAWSRegion, RoleSessionName: "polaris",
+					ExternalID: "trust-id", SigningName: "glue", SessionPolicy: `{"Version":"2012-10-17"}`,
+				},
+			},
+			wantAuthType: testAuthTypeSigV4, wantRoleARN: testFederatedRoleARN, wantSigningName: "glue",
+		},
+		{
+			name: "Hadoop rejects SigV4", connectionType: "HADOOP", warehouse: "s3://warehouse",
+			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{
+				Type: testAuthTypeSigV4,
+				SigV4: &polarisv1alpha1.PolarisExternalCatalogSigV4{
+					RoleARN: testFederatedRoleARN, SigningRegion: testAWSRegion,
+				},
+			},
+			wantError: "HADOOP external catalog connections require IMPLICIT authentication",
+		},
+		{
+			name: "Hive rejects GCP auth", connectionType: "HIVE",
+			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{Type: testAuthTypeGCP},
+			wantError:      "HIVE external catalog connections require IMPLICIT authentication",
+		},
+		{
+			name: "BigQuery rejects bearer auth", connectionType: "BIGQUERY",
+			properties: map[string]string{"gcp.bigquery.project-id": "analytics", testWarehouseCatalogName: "gs://warehouse"},
+			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{
+				Type: "BEARER", BearerTokenSecretRef: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "catalog-token"}, Key: testTokenKey,
+				},
+			},
+			wantError: "BIGQUERY external catalog connections require IMPLICIT authentication",
 		},
 	}
-
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
 			catalog := &polarisv1alpha1.PolarisCatalog{
@@ -340,6 +375,12 @@ func TestExternalConnectionConfigMapsFederationAndAuthentication(t *testing.T) {
 				},
 			}
 			got, secretName, secretVersion, err := reconciler.externalConnectionConfig(context.Background(), catalog)
+			if testCase.wantError != "" {
+				if err == nil || err.Error() != testCase.wantError {
+					t.Fatalf("external connection error = %v, want %q", err, testCase.wantError)
+				}
+				return
+			}
 			if err != nil {
 				t.Fatal(err)
 			}

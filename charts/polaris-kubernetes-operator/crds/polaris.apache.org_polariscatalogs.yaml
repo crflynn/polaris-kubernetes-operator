@@ -226,6 +226,10 @@ spec:
                   rule: '!has(self.connectionType) || self.connectionType != ''BIGQUERY''
                     || (has(self.properties) && ''gcp.bigquery.project-id'' in self.properties
                     && ''warehouse'' in self.properties)'
+                - message: HADOOP, HIVE, and BIGQUERY connections require IMPLICIT
+                    authentication
+                  rule: '!has(self.connectionType) || self.connectionType == ''ICEBERG_REST''
+                    || self.authentication.type == ''IMPLICIT'''
               properties:
                 additionalProperties:
                   type: string

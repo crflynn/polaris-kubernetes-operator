@@ -25,6 +25,7 @@ Iceberg REST connections require `uri`; Hadoop and Hive connections can set `war
 BigQuery connections require `properties` keys `gcp.bigquery.project-id` and `warehouse`.
 
 External authentication `type` supports `OAUTH`, `BEARER`, `SIGV4`, `GCP`, and `IMPLICIT`.
+Hadoop, Hive, and BigQuery connections require `IMPLICIT` authentication; OAuth, bearer, SigV4, and GCP apply only to Iceberg REST.
 `OAUTH` requires `clientCredentials` with a same-namespace Secret reference and token URL; Secret keys default to `client-id` and `client-secret`.
 `BEARER` requires a same-namespace `bearerTokenSecretRef`.
 `SIGV4` requires `sigV4.roleArn` and `sigV4.signingRegion`; its other fields are optional.
