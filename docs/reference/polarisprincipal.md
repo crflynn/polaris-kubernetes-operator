@@ -47,6 +47,14 @@ All fields in this status schema are optional.
 | `credentialsSecretTemplateManagedLabelKeys` | `array` of `string` | Label keys last managed by the Secret template. |
 | `credentialsSecretTemplateManagedAnnotationKeys` | `array` of `string` | Annotation keys last managed by the Secret template. |
 
+## Deletion and finalization
+
+The `polaris.apache.org/principal-cleanup` finalizer keeps this resource until the controller deletes the remote principal.
+A remote `NotFound` response counts as successful cleanup.
+Other delete errors retain the finalizer and keep the resource in `Terminating`.
+Keep the referenced `PolarisConnection` available until cleanup completes.
+After the principal resource is removed, Kubernetes garbage collection removes the controller-owned credentials Secret.
+
 ## Example
 
 ```yaml
