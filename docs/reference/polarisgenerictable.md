@@ -53,6 +53,16 @@ After status records the remote identity in `Adopt` or `Enforce`, changing the c
 The default deletion policy, `Orphan`, leaves the remote table in place.
 `Delete` is honored only in `Enforce` mode and calls the Polaris Generic Table delete API when removing the Kubernetes resource.
 
+## Deletion and finalization
+
+The defaults, `ownershipMode: Observe` and `deletionPolicy: Orphan`, leave the remote generic table unchanged when this resource is deleted.
+The controller deletes the remote generic table only with `ownershipMode: Enforce` and `deletionPolicy: Delete`.
+The `polaris.apache.org/generic-table-cleanup` finalizer remains until that remote deletion succeeds.
+A remote `NotFound` response counts as successful cleanup; other delete errors retain the finalizer and keep the resource in `Terminating`.
+Deletion requires the Polaris Generic Table API.
+If Polaris does not support that API, the finalizer remains and deletion cannot complete until support is enabled.
+Other connection failures also retain the finalizer and are retried.
+
 ## Example
 
 The connection referenced by catalog `warehouse` must set `enableBetaGenericTables: true`, and the server must support the beta API.

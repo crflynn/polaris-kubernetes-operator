@@ -47,6 +47,13 @@ All fields in this status schema are optional.
 | `observedTargetNamespace` | `array` of `string` | Observed target namespace path. |
 | `lastReconciledTime` | `string` (`date-time`) | Time of the last successful reconciliation. |
 
+## Deletion and finalization
+
+The `polaris.apache.org/policy-binding-cleanup` finalizer detaches the recorded policy mapping from its target.
+If the resource is deleted before the controller records the mapping identity, it removes the finalizer without detaching because no mapping was created.
+A remote `NotFound` response counts as successful cleanup.
+Other detach errors retain the finalizer and keep the resource in `Terminating`.
+
 ## Example
 
 ```yaml

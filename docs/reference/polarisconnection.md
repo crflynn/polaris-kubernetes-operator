@@ -54,6 +54,12 @@ Successful checks update status and are repeated periodically.
 `enableBetaGenericTables` is an explicit operator-side gate because Polaris `/v1/config` does not advertise this beta API; confirm that the target server supports it before enabling the flag.
 Resources that refer to a connection require it to be Ready.
 
+## Deletion and finalization
+
+`PolarisConnection` has no finalizer and does not delete a remote Polaris resource when removed.
+Deleting it does not delete its referenced Kubernetes Secrets.
+Keep the connection available until dependent resources finish their remote cleanup, because their finalizers may need it.
+
 ## Example
 
 This OAuth example assumes the Secret `polaris-admin` contains keys `client-id` and `client-secret`.

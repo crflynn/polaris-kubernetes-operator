@@ -67,6 +67,13 @@ The catalog type cannot be changed after the remote catalog exists.
 For an external catalog, its connection configuration and authentication Secret reference, revision, or non-secret auth configuration cannot be updated through Polaris; those changes require deleting and recreating the catalog.
 External catalog authentication Secret changes therefore do not rotate credentials in place.
 
+## Deletion and finalization
+
+The `polaris.apache.org/catalog-cleanup` finalizer keeps this resource until the controller deletes the remote catalog.
+A remote `NotFound` response counts as successful cleanup.
+Other delete errors retain the finalizer and keep the resource in `Terminating`.
+Keep the referenced `PolarisConnection` available until cleanup completes.
+
 ## Example
 
 This internal S3 catalog uses the server-side storage configuration named `warehouse-storage`.
