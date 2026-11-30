@@ -76,7 +76,7 @@ type catalogCreateRequest struct {
 
 func TestPolarisCatalogReconcileCreatesAndUpdatesCatalog(t *testing.T) {
 	ctx := context.Background()
-	pathStyleAccess := true
+	pathStyleAccess, stsUnavailable, kmsUnavailable := true, true, true
 	var remote *polarisclient.Catalog
 	var updates int
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -159,7 +159,14 @@ func TestPolarisCatalogReconcileCreatesAndUpdatesCatalog(t *testing.T) {
 			Properties: map[string]string{"default-base-location": "s3://bucket/warehouse/", testOwnerProperty: testAnalyticsOwner},
 			StorageConfigInfo: polarisv1alpha1.PolarisStorageConfigInfo{
 				StorageType: "S3", AllowedLocations: []string{"s3://bucket/warehouse/"},
-				Endpoint: "http://rustfs:9000", Region: "us-east-1", PathStyleAccess: &pathStyleAccess,
+				Endpoint: "http://rustfs:9000", EndpointInternal: "http://rustfs.internal:9000",
+				STSEndpoint: "http://sts.internal:9000", STSunavailable: &stsUnavailable,
+				KMSUnavailable: &kmsUnavailable, CredentialVendingMechanism: "STS",
+				RoleARN: "arn:aws:iam::123456789012:role/polaris", ExternalID: "operator-test",
+				UserARN:        "arn:aws:iam::123456789012:user/polaris",
+				EncryptionKeys: []string{"arn:aws:kms:us-east-1:123456789012:key/encrypt"},
+				DecryptionKeys: []string{"arn:aws:kms:us-east-1:123456789012:key/decrypt"},
+				Region:         "us-east-1", PathStyleAccess: &pathStyleAccess,
 			},
 		},
 	}
@@ -186,9 +193,18 @@ func assertCatalogCreationAndSteadyState(t *testing.T, ctx context.Context, reco
 		t.Fatalf("remote catalog after create = %#v", *remote)
 	}
 	storage := (*remote).StorageConfigInfo
-	if storage.Endpoint != "http://rustfs:9000" || storage.Region != "us-east-1" ||
+	if storage.Endpoint != "http://rustfs:9000" || storage.EndpointInternal != "http://rustfs.internal:9000" ||
+		storage.STSEndpoint != "http://sts.internal:9000" || storage.Region != "us-east-1" ||
+		storage.STSunavailable == nil || !*storage.STSunavailable ||
+		storage.KMSUnavailable == nil || !*storage.KMSUnavailable ||
+		storage.CredentialVendingMechanism != "STS" ||
+		storage.RoleARN != "arn:aws:iam::123456789012:role/polaris" ||
+		storage.ExternalID != "operator-test" ||
+		storage.UserARN != "arn:aws:iam::123456789012:user/polaris" ||
+		len(storage.EncryptionKeys) != 1 || storage.EncryptionKeys[0] != "arn:aws:kms:us-east-1:123456789012:key/encrypt" ||
+		len(storage.DecryptionKeys) != 1 || storage.DecryptionKeys[0] != "arn:aws:kms:us-east-1:123456789012:key/decrypt" ||
 		storage.PathStyleAccess == nil || !*storage.PathStyleAccess {
-		t.Fatalf("remote catalog storage config = %#v", storage)
+		t.Fatalf("remote catalog S3 config = %#v", storage)
 	}
 	if _, err := reconciler.Reconcile(ctx, request); err != nil {
 		t.Fatalf("steady-state reconcile: %v", err)
@@ -236,6 +252,114 @@ func assertCatalogDelete(t *testing.T, ctx context.Context, k8sClient client.Cli
 	}
 	if *remote != nil {
 		t.Fatalf("remote catalog was not deleted: %#v", *remote)
+	}
+}
+
+func TestDesiredCatalogMapsAzureAndGCSStorageSettings(t *testing.T) {
+	hierarchical := true
+	azure := desiredCatalog(&polarisv1alpha1.PolarisCatalog{
+		Spec: polarisv1alpha1.PolarisCatalogSpec{StorageConfigInfo: polarisv1alpha1.PolarisStorageConfigInfo{
+			StorageType: "AZURE", TenantID: "tenant-id", MultiTenantAppName: "polaris-app",
+			ConsentURL: "https://azure.example.com/consent", Hierarchical: &hierarchical,
+		}},
+	}, nil).StorageConfigInfo
+	if azure.StorageType != "AZURE" || azure.TenantID != "tenant-id" ||
+		azure.MultiTenantAppName != "polaris-app" || azure.ConsentURL != "https://azure.example.com/consent" ||
+		azure.Hierarchical == nil || !*azure.Hierarchical {
+		t.Fatalf("Azure catalog storage config = %#v", azure)
+	}
+
+	gcs := desiredCatalog(&polarisv1alpha1.PolarisCatalog{
+		Spec: polarisv1alpha1.PolarisCatalogSpec{StorageConfigInfo: polarisv1alpha1.PolarisStorageConfigInfo{
+			StorageType: "GCS", GCSServiceAccount: "polaris@example.iam.gserviceaccount.com",
+		}},
+	}, nil).StorageConfigInfo
+	if gcs.StorageType != "GCS" || gcs.GCSServiceAccount != "polaris@example.iam.gserviceaccount.com" {
+		t.Fatalf("GCS catalog storage config = %#v", gcs)
+	}
+}
+
+func TestExternalConnectionConfigMapsFederationAndAuthentication(t *testing.T) {
+	scheme := runtime.NewScheme()
+	if err := corev1.AddToScheme(scheme); err != nil {
+		t.Fatal(err)
+	}
+	k8sClient := fake.NewClientBuilder().WithScheme(scheme).Build()
+	reconciler := &PolarisCatalogReconciler{Client: k8sClient}
+	cases := []struct {
+		name            string
+		connectionType  string
+		uri             string
+		warehouse       string
+		properties      map[string]string
+		authentication  polarisv1alpha1.PolarisExternalCatalogAuthentication
+		wantAuthType    string
+		wantRoleARN     string
+		wantSigningName string
+	}{
+		{
+			name: "Hadoop with SigV4", connectionType: "HADOOP", warehouse: "s3://warehouse",
+			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{
+				Type: "SIGV4",
+				SigV4: &polarisv1alpha1.PolarisExternalCatalogSigV4{
+					RoleARN:       "arn:aws:iam::123456789012:role/catalog",
+					SigningRegion: "us-east-1", RoleSessionName: "polaris",
+					ExternalID: "trust-id", SigningName: "glue", SessionPolicy: `{"Version":"2012-10-17"}`,
+				},
+			},
+			wantAuthType: "SIGV4", wantRoleARN: "arn:aws:iam::123456789012:role/catalog", wantSigningName: "glue",
+		},
+		{
+			name: "Hive with GCP auth", connectionType: "HIVE", warehouse: "s3a://warehouse",
+			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{Type: "GCP"},
+			wantAuthType:   "GCP",
+		},
+		{
+			name: "BigQuery with implicit auth", connectionType: "BIGQUERY",
+			properties:     map[string]string{"gcp.bigquery.project-id": "analytics", "warehouse": "gs://warehouse"},
+			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{Type: "IMPLICIT"},
+			wantAuthType:   "IMPLICIT",
+		},
+		{
+			name: "default Iceberg REST connection", uri: "https://catalog.example.com",
+			authentication: polarisv1alpha1.PolarisExternalCatalogAuthentication{Type: "GCP"},
+			wantAuthType:   "GCP",
+		},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			catalog := &polarisv1alpha1.PolarisCatalog{
+				ObjectMeta: metav1.ObjectMeta{Name: "external", Namespace: testDefaultNamespace},
+				Spec: polarisv1alpha1.PolarisCatalogSpec{
+					ExternalCatalog: &polarisv1alpha1.PolarisExternalCatalogConfig{
+						ConnectionType: testCase.connectionType, URI: testCase.uri,
+						Warehouse: testCase.warehouse, Properties: testCase.properties,
+						Authentication: testCase.authentication,
+					},
+				},
+			}
+			got, secretName, secretVersion, err := reconciler.externalConnectionConfig(context.Background(), catalog)
+			if err != nil {
+				t.Fatal(err)
+			}
+			wantConnectionType := testCase.connectionType
+			if wantConnectionType == "" {
+				wantConnectionType = "ICEBERG_REST"
+			}
+			if got.ConnectionType != wantConnectionType || got.URI != testCase.uri ||
+				got.Warehouse != testCase.warehouse || got.AuthenticationParameters.AuthenticationType != testCase.wantAuthType ||
+				got.AuthenticationParameters.RoleARN != testCase.wantRoleARN ||
+				got.AuthenticationParameters.SigningName != testCase.wantSigningName ||
+				secretName != "" || secretVersion != "" {
+				t.Fatalf("external connection config = %#v, secretName=%q, secretVersion=%q", got, secretName, secretVersion)
+			}
+			for key, value := range testCase.properties {
+				if got.Properties[key] != value {
+					t.Errorf("connection property %q = %q, want %q", key, got.Properties[key], value)
+				}
+			}
+		})
 	}
 }
 

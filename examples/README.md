@@ -8,9 +8,10 @@ They use the `polaris-system` namespace; change it consistently if the operator 
 - `connections/client-credentials.yaml`: Polaris management and catalog APIs using OAuth client credentials.
 - `connections/bearer-token-custom-ca.yaml`: bearer-token authentication and a private CA bundle.
   Use this connection name in dependent resources if choosing this variant.
-- `catalogs/internal-s3.yaml`: an internal Polaris catalog with an S3 base location and storage configuration.
+- `catalogs/internal-s3.yaml`: an internal Polaris catalog with S3 storage settings.
 - `catalogs/external-oauth.yaml`: an external Iceberg REST catalog using OAuth client credentials.
 - `catalogs/external-bearer.yaml`: an external Iceberg REST catalog using a bearer token.
+- `catalogs/external-sigv4.yaml`: an external Iceberg REST catalog using AWS SigV4.
 - `data-plane/namespace.yaml`: creates the `finance` namespace and manages its properties.
 - `data-plane/nested-namespace.yaml`: creates the nested `[finance, reporting]` namespace path.
 - `data-plane/table.yaml`: registers an existing Iceberg table with a hyphenated name from its metadata location.
@@ -41,7 +42,8 @@ kubectl create secret generic polaris-admin -n polaris-system \
 
 For the bearer-token/private-CA connection, create `polaris-access-token` with key `token` and `polaris-private-ca` with key `ca.crt`.
 External-catalog OAuth requires a Secret named `external-warehouse-oauth` with `client-id` and `client-secret` keys; the bearer variant requires `external-warehouse-token` with key `token`.
-Use your secret manager to provision them; do not commit their contents.
+The SigV4 example does not need a Secret; replace its role ARN and signing region with values accepted by your Polaris server and AWS account.
+Use your secret manager to provision Secret values; do not commit them.
 
 ## Apply in dependency order
 
@@ -95,7 +97,8 @@ Use your secret manager to provision them; do not commit their contents.
 7. Apply `examples/governance/analytics-reader.yaml`.
    The operator creates the principal's `analytics-reader-credentials` Secret; securely retrieve and handle those generated credentials according to your cluster's access policy.
 8. To demonstrate an external catalog, provision its corresponding Secret and apply either `examples/catalogs/external-oauth.yaml` or `examples/catalogs/external-bearer.yaml`.
-9. Apply `examples/policies/finance-retention.yaml` after the finance namespace exists in Polaris.
+9. For AWS SigV4, configure the external catalog's IAM trust relationship and apply `examples/catalogs/external-sigv4.yaml`.
+10. Apply `examples/policies/finance-retention.yaml` after the finance namespace exists in Polaris.
 
 Resource deletion can delete or change corresponding remote Polaris objects.
 Review each resource's lifecycle documentation before applying these examples to a production endpoint.

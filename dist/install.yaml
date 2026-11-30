@@ -630,15 +630,15 @@ spec:
                 description: connectionRef names a PolarisConnection in the same namespace.
                 type: string
               externalCatalog:
-                description: externalCatalog configures an Iceberg REST catalog. Authentication
-                  values are read from a Secret.
+                description: externalCatalog configures an external catalog connection.
+                  Secret authentication values are read from a Secret.
                 properties:
                   authentication:
-                    description: authentication configures OAuth client credentials
-                      or a bearer token.
+                    description: authentication configures the external catalog authentication
+                      method.
                     properties:
                       bearerTokenSecretRef:
-                        description: bearerTokenSecretRef references the Secret key
+                        description: bearerTokenSecretRef references a Secret key
                           containing a bearer token.
                         properties:
                           key:
@@ -663,8 +663,8 @@ spec:
                         type: object
                         x-kubernetes-map-type: atomic
                       clientCredentials:
-                        description: clientCredentials references the OAuth credentials
-                          Secret.
+                        description: clientCredentials references a Secret containing
+                          OAuth credentials.
                         properties:
                           clientIDKey:
                             default: client-id
@@ -708,12 +708,47 @@ spec:
                         x-kubernetes-validations:
                         - message: secretRef.name is required
                           rule: size(self.secretRef.name) > 0
+                      sigV4:
+                        description: sigV4 contains AWS Signature Version 4 parameters.
+                        properties:
+                          externalId:
+                            description: externalID is the optional AWS trust-policy
+                              external ID.
+                            type: string
+                          roleArn:
+                            description: roleArn is the AWS IAM role assumed by Polaris
+                              when it signs requests.
+                            minLength: 1
+                            type: string
+                          roleSessionName:
+                            description: roleSessionName is the session name used
+                              for the assumed role.
+                            type: string
+                          sessionPolicy:
+                            description: sessionPolicy is an optional JSON IAM session
+                              policy.
+                            type: string
+                          signingName:
+                            description: signingName overrides the SigV4 service name.
+                            type: string
+                          signingRegion:
+                            description: signingRegion is the AWS region used to sign
+                              requests.
+                            minLength: 1
+                            type: string
+                        required:
+                        - roleArn
+                        - signingRegion
+                        type: object
                       type:
-                        description: type selects OAuth client credentials or a bearer
-                          token.
+                        description: type selects OAuth, bearer, AWS SigV4, implicit,
+                          or GCP authentication.
                         enum:
                         - OAUTH
                         - BEARER
+                        - SIGV4
+                        - IMPLICIT
+                        - GCP
                         type: string
                     required:
                     - type
@@ -723,9 +758,20 @@ spec:
                       rule: (self.type == 'OAUTH') == has(self.clientCredentials)
                     - message: BEARER requires bearerTokenSecretRef
                       rule: (self.type == 'BEARER') == has(self.bearerTokenSecretRef)
+                    - message: SIGV4 requires sigV4 parameters
+                      rule: (self.type == 'SIGV4') == has(self.sigV4)
                     - message: bearerTokenSecretRef.name is required
                       rule: '!has(self.bearerTokenSecretRef) || size(self.bearerTokenSecretRef.name)
                         > 0'
+                  connectionType:
+                    default: ICEBERG_REST
+                    description: connectionType selects the remote catalog protocol.
+                    enum:
+                    - ICEBERG_REST
+                    - HADOOP
+                    - HIVE
+                    - BIGQUERY
+                    type: string
                   properties:
                     additionalProperties:
                       type: string
@@ -734,16 +780,28 @@ spec:
                     type: object
                   remoteCatalogName:
                     description: remoteCatalogName selects a logical catalog served
-                      by the endpoint.
+                      by an Iceberg REST endpoint.
                     type: string
                   uri:
-                    description: uri is the base URL of the remote Iceberg REST catalog.
+                    description: uri is the base URL of an Iceberg REST catalog.
                     format: uri
+                    type: string
+                  warehouse:
+                    description: warehouse is the warehouse path for Hadoop or Hive
+                      connections.
                     type: string
                 required:
                 - authentication
-                - uri
                 type: object
+                x-kubernetes-validations:
+                - message: uri is required for ICEBERG_REST connections
+                  rule: '!has(self.connectionType) || self.connectionType != ''ICEBERG_REST''
+                    || has(self.uri)'
+                - message: BIGQUERY connections require gcp.bigquery.project-id and
+                    warehouse properties
+                  rule: '!has(self.connectionType) || self.connectionType != ''BIGQUERY''
+                    || (has(self.properties) && ''gcp.bigquery.project-id'' in self.properties
+                    && ''warehouse'' in self.properties)'
               properties:
                 additionalProperties:
                   type: string
@@ -764,6 +822,65 @@ spec:
                     items:
                       type: string
                     type: array
+                  consentUrl:
+                    description: consentUrl is the URL for the Azure permissions request
+                      page.
+                    format: uri
+                    type: string
+                  credentialVendingMechanism:
+                    description: credentialVendingMechanism selects how Polaris vends
+                      scoped storage credentials.
+                    type: string
+                  decryptionKeys:
+                    description: decryptionKeys are KMS keys Polaris authorizes for
+                      decryption.
+                    items:
+                      type: string
+                    type: array
+                  encryptionKeys:
+                    description: encryptionKeys are KMS keys Polaris authorizes for
+                      encryption and decryption.
+                    items:
+                      type: string
+                    type: array
+                  endpoint:
+                    description: endpoint is the S3 endpoint visible to clients.
+                    format: uri
+                    type: string
+                  endpointInternal:
+                    description: endpointInternal is the S3 endpoint used by Polaris
+                      servers.
+                    format: uri
+                    type: string
+                  externalId:
+                    description: externalId is the optional AWS trust-policy external
+                      ID.
+                    type: string
+                  gcsServiceAccount:
+                    description: gcsServiceAccount is the Google Cloud Storage service
+                      account.
+                    type: string
+                  hierarchical:
+                    description: hierarchical enables Azure hierarchical-namespace
+                      credential scoping.
+                    type: boolean
+                  kmsUnavailable:
+                    description: kmsUnavailable disables Polaris KMS key policy updates.
+                    type: boolean
+                  multiTenantAppName:
+                    description: multiTenantAppName is the Azure client application
+                      name.
+                    type: string
+                  pathStyleAccess:
+                    description: pathStyleAccess enables path-style S3 requests.
+                    type: boolean
+                  region:
+                    description: region is the storage region.
+                    type: string
+                  roleArn:
+                    description: roleArn is the AWS IAM role used to access catalog
+                      storage.
+                    type: string
                   storageName:
                     description: storageName references a server-side storage configuration.
                     type: string
@@ -774,6 +891,21 @@ spec:
                     - GCS
                     - AZURE
                     - FILE
+                    type: string
+                  stsEndpoint:
+                    description: stsEndpoint is the endpoint used by Polaris servers
+                      for STS requests.
+                    format: uri
+                    type: string
+                  stsUnavailable:
+                    description: stsUnavailable disables Polaris storage credential
+                      vending through STS.
+                    type: boolean
+                  tenantId:
+                    description: tenantId is the Azure storage tenant ID.
+                    type: string
+                  userArn:
+                    description: userArn is the AWS user ARN used to assume roleArn.
                     type: string
                 required:
                 - storageType
@@ -1018,6 +1150,11 @@ spec:
                   It should end before the service's /v1 path.
                 format: uri
                 type: string
+              enableBetaGenericTables:
+                description: |-
+                  enableBetaGenericTables explicitly opts into the Polaris 1.8 beta Generic Table API.
+                  Polaris /v1/config does not advertise this native API, so support must be verified for the target server.
+                type: boolean
               managementURL:
                 description: managementURL is the base URL for the Polaris Management
                   Service API.
@@ -1165,11 +1302,419 @@ spec:
                 description: managementURL is the endpoint successfully checked by
                   the controller.
                 type: string
+              namespaceSeparator:
+                description: namespaceSeparator is the URL-decoded separator advertised
+                  by Polaris /v1/config.
+                type: string
               observedGeneration:
                 description: observedGeneration is the most recent generation observed
                   by the controller.
                 format: int64
                 type: integer
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.22.0
+  name: polarisgenerictables.polaris.apache.org
+spec:
+  group: polaris.apache.org
+  names:
+    kind: PolarisGenericTable
+    listKind: PolarisGenericTableList
+    plural: polarisgenerictables
+    singular: polarisgenerictable
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .status.conditions[?(@.type=='Ready')].status
+      name: Ready
+      type: string
+    - jsonPath: .status.remoteTableName
+      name: Table
+      type: string
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: PolarisGenericTable is the Schema for the polarisgenerictables
+          API.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: PolarisGenericTableSpec defines the desired state of one
+              Polaris generic table.
+            properties:
+              baseLocation:
+                description: baseLocation optionally records the table's backing location.
+                type: string
+              catalogRef:
+                description: catalogRef names a PolarisCatalog in the same Kubernetes
+                  namespace.
+                minLength: 1
+                type: string
+              deletionPolicy:
+                default: Orphan
+                description: deletionPolicy controls remote cleanup. Delete is honored
+                  only with Enforce.
+                enum:
+                - Orphan
+                - Delete
+                type: string
+              doc:
+                description: doc optionally records a description of the table.
+                type: string
+              format:
+                description: format identifies the generic table format, such as delta
+                  or csv.
+                minLength: 1
+                type: string
+              namespace:
+                description: namespace is the ordered list of Polaris namespace levels.
+                items:
+                  minLength: 1
+                  type: string
+                maxItems: 32
+                minItems: 1
+                type: array
+              ownershipMode:
+                default: Observe
+                description: ownershipMode controls whether the controller observes
+                  or creates the remote table.
+                enum:
+                - Observe
+                - Adopt
+                - Enforce
+                type: string
+              properties:
+                additionalProperties:
+                  type: string
+                description: properties are user-defined generic-table properties.
+                type: object
+              tableName:
+                description: tableName is the Polaris generic-table name.
+                minLength: 1
+                type: string
+            required:
+            - catalogRef
+            - format
+            - namespace
+            - tableName
+            type: object
+            x-kubernetes-validations:
+            - message: deletionPolicy Delete requires ownershipMode Enforce
+              rule: '!has(self.deletionPolicy) || self.deletionPolicy != ''Delete''
+                || (has(self.ownershipMode) && self.ownershipMode == ''Enforce'')'
+          status:
+            description: PolarisGenericTableStatus defines the observed state of PolarisGenericTable.
+            properties:
+              conditions:
+                description: conditions represent the current state of the resource.
+                items:
+                  description: Condition contains details for one aspect of the current
+                    state of this API Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        lastTransitionTime is the last time the condition transitioned from one status to another.
+                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        message is a human readable message indicating details about the transition.
+                        This may be an empty string.
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: |-
+                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                        Producers of specific condition types may define expected values and meanings for this field,
+                        and whether the values are considered a guaranteed API.
+                        The value should be a CamelCase string.
+                        This field may not be empty.
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              driftedFields:
+                description: driftedFields lists desired fields that differ from Polaris.
+                items:
+                  type: string
+                type: array
+              lastReconciledTime:
+                description: lastReconciledTime is the last successful remote observation
+                  or mutation.
+                format: date-time
+                type: string
+              observedGeneration:
+                description: observedGeneration is the generation last reconciled.
+                format: int64
+                type: integer
+              remoteBaseLocation:
+                description: remoteBaseLocation records Polaris' optional table location.
+                type: string
+              remoteCatalogName:
+                description: remoteCatalogName records the resolved Polaris catalog
+                  identity.
+                type: string
+              remoteFormat:
+                description: remoteFormat records Polaris' generic-table format.
+                type: string
+              remoteNamespace:
+                description: remoteNamespace records the resolved Polaris namespace
+                  path.
+                items:
+                  type: string
+                type: array
+              remoteTableName:
+                description: remoteTableName records the observed Polaris generic-table
+                  name.
+                type: string
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.22.0
+  name: polarisnamespaces.polaris.apache.org
+spec:
+  group: polaris.apache.org
+  names:
+    kind: PolarisNamespace
+    listKind: PolarisNamespaceList
+    plural: polarisnamespaces
+    singular: polarisnamespace
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: PolarisNamespace is the Schema for the polarisnamespaces API
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: spec defines the desired state of PolarisNamespace
+            properties:
+              catalogRef:
+                description: catalogRef names a PolarisCatalog in the same Kubernetes
+                  namespace.
+                minLength: 1
+                type: string
+              deletionPolicy:
+                default: Orphan
+                description: deletionPolicy controls remote namespace cleanup. Delete
+                  is honored only with Enforce.
+                enum:
+                - Orphan
+                - Delete
+                type: string
+              namespace:
+                description: namespace is the ordered list of Polaris namespace levels.
+                items:
+                  minLength: 1
+                  type: string
+                maxItems: 32
+                minItems: 1
+                type: array
+              ownershipMode:
+                default: Observe
+                description: ownershipMode controls whether the operator observes,
+                  adopts, or enforces the remote namespace.
+                enum:
+                - Observe
+                - Adopt
+                - Enforce
+                type: string
+              properties:
+                additionalProperties:
+                  type: string
+                description: |-
+                  properties are Polaris namespace properties managed by this resource.
+                  The controller manages only keys present in this map or previously recorded as managed.
+                type: object
+            required:
+            - catalogRef
+            - namespace
+            type: object
+            x-kubernetes-validations:
+            - message: deletionPolicy Delete requires ownershipMode Enforce
+              rule: '!has(self.deletionPolicy) || self.deletionPolicy != ''Delete''
+                || (has(self.ownershipMode) && self.ownershipMode == ''Enforce'')'
+          status:
+            description: status defines the observed state of PolarisNamespace
+            properties:
+              conditions:
+                description: conditions represent the current state of the PolarisNamespace
+                  resource.
+                items:
+                  description: Condition contains details for one aspect of the current
+                    state of this API Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        lastTransitionTime is the last time the condition transitioned from one status to another.
+                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        message is a human readable message indicating details about the transition.
+                        This may be an empty string.
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: |-
+                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                        Producers of specific condition types may define expected values and meanings for this field,
+                        and whether the values are considered a guaranteed API.
+                        The value should be a CamelCase string.
+                        This field may not be empty.
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              driftedFields:
+                description: driftedFields lists spec fields that differ from Polaris
+                  in Observe mode.
+                items:
+                  type: string
+                type: array
+              lastReconciledTime:
+                description: lastReconciledTime is the last successful remote observation
+                  or mutation.
+                format: date-time
+                type: string
+              managedPropertyKeys:
+                description: managedPropertyKeys tracks the property keys owned by
+                  this resource.
+                items:
+                  type: string
+                type: array
+              observedGeneration:
+                description: observedGeneration is the generation last reconciled.
+                format: int64
+                type: integer
+              remoteCatalogName:
+                description: remoteCatalogName records the immutable Polaris catalog
+                  identity.
+                type: string
+              remoteNamespace:
+                description: remoteNamespace records the immutable Polaris namespace
+                  identity.
+                items:
+                  type: string
+                type: array
             type: object
         required:
         - spec
@@ -1953,6 +2498,28 @@ spec:
                   Secret created and maintained by this controller.
                 minLength: 1
                 type: string
+              credentialsSecretTemplate:
+                description: credentialsSecretTemplate configures labels and annotations
+                  on the credentials Secret.
+                properties:
+                  metadata:
+                    description: metadata contains labels and annotations managed
+                      on the credentials Secret.
+                    properties:
+                      annotations:
+                        additionalProperties:
+                          type: string
+                        description: annotations are merged into the credentials Secret
+                          and reconciled by this resource.
+                        type: object
+                      labels:
+                        additionalProperties:
+                          type: string
+                        description: labels are merged into the credentials Secret
+                          and reconciled by this resource.
+                        type: object
+                    type: object
+                type: object
               principalName:
                 description: principalName is the name used by Polaris and may differ
                   from the Kubernetes name.
@@ -2037,6 +2604,18 @@ spec:
                 description: credentialsSecretResourceVersion records the Secret revision
                   containing the latest credentials.
                 type: string
+              credentialsSecretTemplateManagedAnnotationKeys:
+                description: credentialsSecretTemplateManagedAnnotationKeys lists
+                  annotation keys last managed by the Secret template.
+                items:
+                  type: string
+                type: array
+              credentialsSecretTemplateManagedLabelKeys:
+                description: credentialsSecretTemplateManagedLabelKeys lists label
+                  keys last managed by the Secret template.
+                items:
+                  type: string
+                type: array
               entityVersion:
                 description: entityVersion is Polaris' optimistic-concurrency version
                   for the principal.
@@ -2055,6 +2634,393 @@ spec:
                 description: observedGeneration is the generation last reconciled.
                 format: int64
                 type: integer
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.22.0
+  name: polaristables.polaris.apache.org
+spec:
+  group: polaris.apache.org
+  names:
+    kind: PolarisTable
+    listKind: PolarisTableList
+    plural: polaristables
+    singular: polaristable
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: PolarisTable is the Schema for the polaristables API
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: spec defines the desired state of PolarisTable
+            properties:
+              catalogRef:
+                description: catalogRef names a PolarisCatalog in the same Kubernetes
+                  namespace.
+                minLength: 1
+                type: string
+              deletionPolicy:
+                default: Orphan
+                description: deletionPolicy controls remote cleanup. Unregister detaches
+                  the catalog entry without deleting files.
+                enum:
+                - Orphan
+                - Unregister
+                - Delete
+                type: string
+              metadataLocation:
+                description: |-
+                  metadataLocation is an existing Iceberg metadata file to register when the table is absent.
+                  Enforce mode registers only; it never overwrites an existing registration.
+                type: string
+              namespace:
+                description: namespace is the ordered Polaris namespace path.
+                items:
+                  minLength: 1
+                  type: string
+                maxItems: 32
+                minItems: 1
+                type: array
+              ownershipMode:
+                default: Observe
+                description: ownershipMode controls whether the operator observes,
+                  adopts, or registers the remote table.
+                enum:
+                - Observe
+                - Adopt
+                - Enforce
+                type: string
+              tableName:
+                description: tableName is the Polaris table identifier.
+                minLength: 1
+                type: string
+            required:
+            - catalogRef
+            - namespace
+            - tableName
+            type: object
+            x-kubernetes-validations:
+            - message: metadataLocation is required when ownershipMode is Enforce
+              rule: '!has(self.ownershipMode) || self.ownershipMode != ''Enforce''
+                || (has(self.metadataLocation) && size(self.metadataLocation) > 0)'
+            - message: deletionPolicy Unregister or Delete requires ownershipMode
+                Enforce
+              rule: '!has(self.deletionPolicy) || self.deletionPolicy == ''Orphan''
+                || (has(self.ownershipMode) && self.ownershipMode == ''Enforce'')'
+          status:
+            description: status defines the observed state of PolarisTable
+            properties:
+              conditions:
+                description: conditions represent the current state of the resource.
+                items:
+                  description: Condition contains details for one aspect of the current
+                    state of this API Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        lastTransitionTime is the last time the condition transitioned from one status to another.
+                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        message is a human readable message indicating details about the transition.
+                        This may be an empty string.
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: |-
+                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                        Producers of specific condition types may define expected values and meanings for this field,
+                        and whether the values are considered a guaranteed API.
+                        The value should be a CamelCase string.
+                        This field may not be empty.
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              driftedFields:
+                description: driftedFields lists registration fields differing from
+                  the desired state.
+                items:
+                  type: string
+                type: array
+              lastReconciledTime:
+                description: lastReconciledTime is the last successful observation.
+                format: date-time
+                type: string
+              observedGeneration:
+                description: observedGeneration is the latest generation reconciled
+                  by the controller.
+                format: int64
+                type: integer
+              remoteCatalogName:
+                description: remoteCatalogName is the recorded Polaris catalog identity.
+                type: string
+              remoteMetadataLocation:
+                description: remoteMetadataLocation is the observed Iceberg metadata
+                  file location.
+                type: string
+              remoteNamespace:
+                description: remoteNamespace is the recorded Polaris namespace path.
+                items:
+                  type: string
+                type: array
+              remoteTableName:
+                description: remoteTableName is the recorded table name.
+                type: string
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.22.0
+  name: polarisviews.polaris.apache.org
+spec:
+  group: polaris.apache.org
+  names:
+    kind: PolarisView
+    listKind: PolarisViewList
+    plural: polarisviews
+    singular: polarisview
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: PolarisView is the Schema for the polarisviews API
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: spec defines the desired state of PolarisView
+            properties:
+              catalogRef:
+                description: catalogRef names a PolarisCatalog in the same Kubernetes
+                  namespace.
+                minLength: 1
+                type: string
+              deletionPolicy:
+                default: Orphan
+                description: deletionPolicy controls remote cleanup.
+                enum:
+                - Orphan
+                - Delete
+                type: string
+              metadataLocation:
+                description: |-
+                  metadataLocation is an existing Iceberg view metadata file to register when the view is absent.
+                  Enforce mode registers only; it never overwrites an existing registration.
+                type: string
+              namespace:
+                description: namespace is the ordered Polaris namespace path.
+                items:
+                  minLength: 1
+                  type: string
+                maxItems: 32
+                minItems: 1
+                type: array
+              ownershipMode:
+                default: Observe
+                description: ownershipMode controls whether the operator observes,
+                  adopts, or registers the remote view.
+                enum:
+                - Observe
+                - Adopt
+                - Enforce
+                type: string
+              viewName:
+                description: viewName is the Polaris view identifier.
+                minLength: 1
+                type: string
+            required:
+            - catalogRef
+            - namespace
+            - viewName
+            type: object
+            x-kubernetes-validations:
+            - message: metadataLocation is required when ownershipMode is Enforce
+              rule: '!has(self.ownershipMode) || self.ownershipMode != ''Enforce''
+                || (has(self.metadataLocation) && size(self.metadataLocation) > 0)'
+            - message: deletionPolicy Delete requires ownershipMode Enforce
+              rule: '!has(self.deletionPolicy) || self.deletionPolicy == ''Orphan''
+                || (has(self.ownershipMode) && self.ownershipMode == ''Enforce'')'
+          status:
+            description: status defines the observed state of PolarisView
+            properties:
+              conditions:
+                description: conditions represent the current state of the resource.
+                items:
+                  description: Condition contains details for one aspect of the current
+                    state of this API Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        lastTransitionTime is the last time the condition transitioned from one status to another.
+                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        message is a human readable message indicating details about the transition.
+                        This may be an empty string.
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: |-
+                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                        Producers of specific condition types may define expected values and meanings for this field,
+                        and whether the values are considered a guaranteed API.
+                        The value should be a CamelCase string.
+                        This field may not be empty.
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              driftedFields:
+                description: driftedFields lists registration fields differing from
+                  the desired state.
+                items:
+                  type: string
+                type: array
+              lastReconciledTime:
+                description: lastReconciledTime is the last successful observation.
+                format: date-time
+                type: string
+              observedGeneration:
+                description: observedGeneration is the latest generation reconciled
+                  by the controller.
+                format: int64
+                type: integer
+              remoteCatalogName:
+                description: remoteCatalogName is the recorded Polaris catalog identity.
+                type: string
+              remoteMetadataLocation:
+                description: remoteMetadataLocation is the observed Iceberg metadata
+                  file location.
+                type: string
+              remoteNamespace:
+                description: remoteNamespace is the recorded Polaris namespace path.
+                items:
+                  type: string
+                type: array
+              remoteViewName:
+                description: remoteViewName is the recorded view name.
+                type: string
             type: object
         required:
         - spec
@@ -2124,23 +3090,29 @@ rules:
   resources:
   - secrets
   verbs:
+  - create
   - get
   - list
+  - patch
+  - update
   - watch
 - apiGroups:
   - polaris.apache.org
   resources:
+  - polariscatalogrolebindings
+  - polariscatalogrolegrants
+  - polariscatalogroles
   - polariscatalogs
-  verbs:
-  - get
-  - list
-  - watch
-- apiGroups:
-  - polaris.apache.org
-  resources:
   - polarisconnections
+  - polarisgenerictables
+  - polarisnamespaces
   - polarispolicies
   - polarispolicybindings
+  - polarisprincipalrolebindings
+  - polarisprincipalroles
+  - polarisprincipals
+  - polaristables
+  - polarisviews
   verbs:
   - create
   - delete
@@ -2152,19 +3124,42 @@ rules:
 - apiGroups:
   - polaris.apache.org
   resources:
-  - polarisconnections/status
-  - polarispolicies/status
-  - polarispolicybindings/status
+  - polariscatalogrolebindings/finalizers
+  - polariscatalogrolegrants/finalizers
+  - polariscatalogroles/finalizers
+  - polariscatalogs/finalizers
+  - polarisconnections/finalizers
+  - polarisgenerictables/finalizers
+  - polarisnamespaces/finalizers
+  - polarispolicies/finalizers
+  - polarispolicybindings/finalizers
+  - polarisprincipalrolebindings/finalizers
+  - polarisprincipalroles/finalizers
+  - polarisprincipals/finalizers
+  - polaristables/finalizers
+  - polarisviews/finalizers
   verbs:
-  - get
-  - patch
   - update
 - apiGroups:
   - polaris.apache.org
   resources:
-  - polarispolicies/finalizers
-  - polarispolicybindings/finalizers
+  - polariscatalogrolebindings/status
+  - polariscatalogrolegrants/status
+  - polariscatalogroles/status
+  - polariscatalogs/status
+  - polarisconnections/status
+  - polarisgenerictables/status
+  - polarisnamespaces/status
+  - polarispolicies/status
+  - polarispolicybindings/status
+  - polarisprincipalrolebindings/status
+  - polarisprincipalroles/status
+  - polarisprincipals/status
+  - polaristables/status
+  - polarisviews/status
   verbs:
+  - get
+  - patch
   - update
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -2556,6 +3551,148 @@ metadata:
   labels:
     app.kubernetes.io/managed-by: kustomize
     app.kubernetes.io/name: polaris-kubernetes-operator
+  name: polaris-kubernetes-operator-polarisgenerictable-admin-role
+rules:
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polarisgenerictables
+  verbs:
+  - '*'
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polarisgenerictables/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: polaris-kubernetes-operator
+  name: polaris-kubernetes-operator-polarisgenerictable-editor-role
+rules:
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polarisgenerictables
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polarisgenerictables/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: polaris-kubernetes-operator
+  name: polaris-kubernetes-operator-polarisgenerictable-viewer-role
+rules:
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polarisgenerictables
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polarisgenerictables/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: polaris-kubernetes-operator
+  name: polaris-kubernetes-operator-polarisnamespace-admin-role
+rules:
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polarisnamespaces
+  verbs:
+  - '*'
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polarisnamespaces/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: polaris-kubernetes-operator
+  name: polaris-kubernetes-operator-polarisnamespace-editor-role
+rules:
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polarisnamespaces
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polarisnamespaces/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: polaris-kubernetes-operator
+  name: polaris-kubernetes-operator-polarisnamespace-viewer-role
+rules:
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polarisnamespaces
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polarisnamespaces/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: polaris-kubernetes-operator
   name: polaris-kubernetes-operator-polarispolicy-admin-role
 rules:
 - apiGroups:
@@ -2906,6 +4043,148 @@ rules:
   - get
 ---
 apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: polaris-kubernetes-operator
+  name: polaris-kubernetes-operator-polaristable-admin-role
+rules:
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polaristables
+  verbs:
+  - '*'
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polaristables/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: polaris-kubernetes-operator
+  name: polaris-kubernetes-operator-polaristable-editor-role
+rules:
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polaristables
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polaristables/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: polaris-kubernetes-operator
+  name: polaris-kubernetes-operator-polaristable-viewer-role
+rules:
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polaristables
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polaristables/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: polaris-kubernetes-operator
+  name: polaris-kubernetes-operator-polarisview-admin-role
+rules:
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polarisviews
+  verbs:
+  - '*'
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polarisviews/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: polaris-kubernetes-operator
+  name: polaris-kubernetes-operator-polarisview-editor-role
+rules:
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polarisviews
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polarisviews/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: polaris-kubernetes-operator
+  name: polaris-kubernetes-operator-polarisview-viewer-role
+rules:
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polarisviews
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - polaris.apache.org
+  resources:
+  - polarisviews/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   labels:
@@ -3000,6 +4279,21 @@ spec:
         - --health-probe-bind-address=:8081
         command:
         - /manager
+        env:
+        - name: NAMESPACE_SCOPE
+          value: "false"
+        - name: WATCH_NAMESPACE
+          value: ""
+        - name: WATCH_NAMESPACE_SELECTOR
+          value: ""
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: POLARIS_ALLOWED_HOSTS
+          value: ""
+        - name: POLARIS_ALLOW_INSECURE_HTTP
+          value: "false"
         image: controller:latest
         livenessProbe:
           httpGet:

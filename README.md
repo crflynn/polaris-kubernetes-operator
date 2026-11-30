@@ -295,21 +295,25 @@ Create the referenced Secret as described in [Before applying](examples/README.m
 ## PolarisCatalog
 
 `PolarisCatalog` is namespaced and references a `PolarisConnection` in the same namespace.
-It supports internal catalogs and experimental external Iceberg REST catalogs.
+It manages internal catalogs and external catalogs using Polaris' experimental connection configuration API.
 
-For external catalogs, set `spec.externalCatalog.authentication.type` to `OAUTH` or `BEARER`.
-OAuth credentials use Secret keys `client-id` and `client-secret` by default; bearer authentication references a Secret key directly.
-Secrets must be in the same namespace as the `PolarisCatalog`.
-Secret values are sent to Polaris only during create and are never written to Kubernetes status, logs, or catalog properties.
+External connections support `ICEBERG_REST`, `HADOOP`, `HIVE`, and `BIGQUERY`.
+For BigQuery, set `externalCatalog.properties` keys `gcp.bigquery.project-id` and `warehouse`.
+Iceberg REST connections require `uri`; Hadoop and Hive connections can set `warehouse`.
 
+External authentication supports `OAUTH`, `BEARER`, `SIGV4`, `GCP`, and `IMPLICIT`.
+OAuth and bearer credentials use same-namespace Secret references; the default OAuth Secret keys are `client-id` and `client-secret`.
+SigV4 parameters are declared under `authentication.sigV4`; GCP and implicit authentication use the Polaris server's configured identity or environment.
 Polaris does not support updating external catalog connection authentication through `UpdateCatalog`.
-Changing the referenced Secret revision or remote connection configuration sets `Ready=False`; delete and recreate the catalog to apply the change.
+Changes to connection configuration or referenced Secret revisions set `Ready=False`; delete and recreate the catalog to apply them.
 
 `spec.properties` must include `default-base-location`.
-Do not put credentials or tokens in catalog properties; use Polaris-managed storage configuration.
+Do not put credentials or tokens in catalog properties.
 
-For S3-compatible stores such as RustFS, `spec.storageConfigInfo` can set `endpoint`, `region`, and `pathStyleAccess`.
-Keep provider credentials in Polaris server configuration, not in the custom resource.
+`spec.storageConfigInfo` accepts provider configuration for S3, Azure, and GCS as well as common `allowedLocations` and `storageName` values.
+S3 fields include endpoints, STS/KMS behavior, role and external IDs, encryption/decryption keys, region, path-style access, and credential-vending mechanism.
+Azure fields include tenant and application settings, consent URL, and hierarchical-namespace mode; GCS supports a service-account setting.
+Keep storage credentials in Polaris server configuration and do not put keys or tokens in the custom resource.
 
 Deleting a `PolarisCatalog` deletes the remote catalog.
 Polaris only allows deletion when the catalog is empty; a failed remote delete keeps the Kubernetes finalizer and reports `Ready=False`.

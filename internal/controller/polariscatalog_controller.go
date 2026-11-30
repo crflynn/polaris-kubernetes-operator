@@ -206,13 +206,16 @@ func desiredCatalog(catalog *polarisv1alpha1.PolarisCatalog, external *polariscl
 	if catalogType == "" {
 		catalogType = "INTERNAL"
 	}
+	spec := catalog.Spec.StorageConfigInfo
 	storage := polarisclient.StorageConfig{
-		StorageType:      catalog.Spec.StorageConfigInfo.StorageType,
-		AllowedLocations: catalog.Spec.StorageConfigInfo.AllowedLocations,
-		StorageName:      catalog.Spec.StorageConfigInfo.StorageName,
-		Endpoint:         catalog.Spec.StorageConfigInfo.Endpoint,
-		Region:           catalog.Spec.StorageConfigInfo.Region,
-		PathStyleAccess:  catalog.Spec.StorageConfigInfo.PathStyleAccess,
+		StorageType: spec.StorageType, AllowedLocations: spec.AllowedLocations, StorageName: spec.StorageName,
+		Endpoint: spec.Endpoint, EndpointInternal: spec.EndpointInternal, STSEndpoint: spec.STSEndpoint,
+		STSunavailable: spec.STSunavailable, KMSUnavailable: spec.KMSUnavailable,
+		CredentialVendingMechanism: spec.CredentialVendingMechanism, RoleARN: spec.RoleARN,
+		ExternalID: spec.ExternalID, UserARN: spec.UserARN, EncryptionKeys: spec.EncryptionKeys,
+		DecryptionKeys: spec.DecryptionKeys, Region: spec.Region, PathStyleAccess: spec.PathStyleAccess,
+		TenantID: spec.TenantID, MultiTenantAppName: spec.MultiTenantAppName, ConsentURL: spec.ConsentURL,
+		Hierarchical: spec.Hierarchical, GCSServiceAccount: spec.GCSServiceAccount,
 	}
 	return polarisclient.Catalog{
 		Name: catalog.Spec.CatalogName, Type: catalogType,
@@ -228,10 +231,14 @@ func (r *PolarisCatalogReconciler) externalConnectionConfig(ctx context.Context,
 	}
 	connectionReconciler := &PolarisConnectionReconciler{Client: r.Client}
 	result := &polarisclient.ExternalConnectionConfig{
-		ConnectionType:    "ICEBERG_REST",
+		ConnectionType:    config.ConnectionType,
 		URI:               config.URI,
 		RemoteCatalogName: config.RemoteCatalogName,
+		Warehouse:         config.Warehouse,
 		Properties:        config.Properties,
+	}
+	if result.ConnectionType == "" {
+		result.ConnectionType = "ICEBERG_REST"
 	}
 	auth := polarisclient.ExternalAuthentication{AuthenticationType: config.Authentication.Type}
 	var secretName, secretVersion string
@@ -278,6 +285,19 @@ func (r *PolarisCatalogReconciler) externalConnectionConfig(ctx context.Context,
 			return nil, "", "", fmt.Errorf("read external catalog bearer token: %w", err)
 		}
 		secretName, secretVersion = secret.Name, secret.ResourceVersion
+	case "SIGV4":
+		sigV4 := config.Authentication.SigV4
+		if sigV4 == nil {
+			return nil, "", "", errors.New("SigV4 parameters are required")
+		}
+		auth.RoleARN = sigV4.RoleARN
+		auth.RoleSessionName = sigV4.RoleSessionName
+		auth.ExternalID = sigV4.ExternalID
+		auth.SigningRegion = sigV4.SigningRegion
+		auth.SigningName = sigV4.SigningName
+		auth.SessionPolicy = sigV4.SessionPolicy
+	case "GCP", "IMPLICIT":
+		// Polaris uses its configured environment or service identity for these methods.
 	default:
 		return nil, "", "", fmt.Errorf("unsupported external catalog authentication type %q", config.Authentication.Type)
 	}
@@ -301,16 +321,27 @@ func externalConnectionMatches(remote, desired *polarisclient.ExternalConnection
 	if remote.ConnectionType != desired.ConnectionType ||
 		remote.URI != desired.URI ||
 		remote.RemoteCatalogName != desired.RemoteCatalogName ||
+		remote.Warehouse != desired.Warehouse ||
 		!maps.Equal(remote.Properties, desired.Properties) ||
 		remote.AuthenticationParameters.AuthenticationType != desired.AuthenticationParameters.AuthenticationType {
 		return false
 	}
-	if desired.AuthenticationParameters.AuthenticationType == "OAUTH" {
-		return remote.AuthenticationParameters.TokenURI == desired.AuthenticationParameters.TokenURI &&
-			remote.AuthenticationParameters.ClientID == desired.AuthenticationParameters.ClientID &&
-			slices.Equal(remote.AuthenticationParameters.Scopes, desired.AuthenticationParameters.Scopes)
+	remoteAuth, desiredAuth := remote.AuthenticationParameters, desired.AuthenticationParameters
+	switch desiredAuth.AuthenticationType {
+	case "OAUTH":
+		return remoteAuth.TokenURI == desiredAuth.TokenURI &&
+			remoteAuth.ClientID == desiredAuth.ClientID &&
+			slices.Equal(remoteAuth.Scopes, desiredAuth.Scopes)
+	case "SIGV4":
+		return remoteAuth.RoleARN == desiredAuth.RoleARN &&
+			remoteAuth.RoleSessionName == desiredAuth.RoleSessionName &&
+			remoteAuth.ExternalID == desiredAuth.ExternalID &&
+			remoteAuth.SigningRegion == desiredAuth.SigningRegion &&
+			remoteAuth.SigningName == desiredAuth.SigningName &&
+			remoteAuth.SessionPolicy == desiredAuth.SessionPolicy
+	default:
+		return true
 	}
-	return true
 }
 
 func catalogReferencesSecret(catalog *polarisv1alpha1.PolarisCatalog, secret client.Object) bool {
