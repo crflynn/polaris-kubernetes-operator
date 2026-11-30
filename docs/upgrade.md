@@ -16,7 +16,7 @@ Set `OWNER` to the GitHub account that owns the published chart and image.
 
 ```sh
 export OWNER=your-github-owner
-export VERSION=0.1.2
+export VERSION=0.2.0
 export RELEASE=polaris-operator
 export NAMESPACE=polaris-system
 
@@ -24,7 +24,13 @@ CHART="oci://ghcr.io/${OWNER}/charts/polaris-kubernetes-operator"
 CRDS_FILE="${TMPDIR:-/tmp}/polaris-kubernetes-operator-crds-${VERSION}.yaml"
 ```
 
-Replace `0.1.2` with the target release version.
+Replace `0.2.0` with the target release version.
+
+## CRD changes between releases
+
+Compared with v0.1.2, v0.2.0 adds three optional fields to `PolarisCatalog.spec.storageConfigInfo`: `endpoint`, `pathStyleAccess`, and `region`.
+No CRD fields were removed or changed, so this update does not require migration of existing custom resources.
+For other source and target versions, review the CRD diff and release notes before applying the target schemas.
 
 ## Apply the target CRDs
 
@@ -41,10 +47,11 @@ kubectl diff -f "$CRDS_FILE"
 `kubectl diff` exits with status `1` when it finds differences.
 Review the diff and the release notes before continuing, especially when a schema change removes or changes fields.
 
-Apply the CRDs:
+Apply the CRDs and wait for them to become established before upgrading the operator:
 
 ```sh
 kubectl apply -f "$CRDS_FILE"
+kubectl wait --for=condition=Established --timeout=60s -f "$CRDS_FILE"
 ```
 
 Do not delete CRDs as part of a routine upgrade.
@@ -71,10 +78,19 @@ The command above does not install a new release if `RELEASE` is not already ins
 
 ## Verify the upgrade
 
-Check the Helm release and the operator pods:
+Check the Helm release and wait for the operator deployment to become ready:
 
 ```sh
 helm status "$RELEASE" --namespace "$NAMESPACE"
+kubectl rollout status deployment \
+  --namespace "$NAMESPACE" \
+  --selector "app.kubernetes.io/instance=$RELEASE" \
+  --timeout=5m
+```
+
+Check the operator pods:
+
+```sh
 kubectl get pods --namespace "$NAMESPACE"
 ```
 

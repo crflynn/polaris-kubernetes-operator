@@ -11,14 +11,14 @@ It does not create or manage the view's metadata commits.
 
 ## Fields
 
-| Field | Required | Default or constraints | Description |
+| Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `spec.catalogRef` | Yes | Non-empty; same Kubernetes namespace | Name of the `PolarisCatalog`. |
-| `spec.namespace` | Yes | 1–32 non-empty strings | Ordered Polaris namespace path. |
-| `spec.viewName` | Yes | Non-empty | Polaris view identifier. |
-| `spec.metadataLocation` | No | Required for `ownershipMode: Enforce` | Existing Iceberg view metadata file location used to register an absent view. |
-| `spec.ownershipMode` | No | `Observe`; `Observe`, `Adopt`, or `Enforce` | Controls whether the operator only observes or may register the view. |
-| `spec.deletionPolicy` | No | `Orphan`; `Orphan` or `Delete` | Remote cleanup policy; `Delete` requires `Enforce`. |
+| `spec.catalogRef` | `string` | Yes | Name of the `PolarisCatalog`; must be non-empty and in the same Kubernetes namespace. |
+| `spec.namespace` | `array` of `string` | Yes | Ordered Polaris namespace path; contains 1–32 non-empty strings. |
+| `spec.viewName` | `string` | Yes | Polaris view identifier; must be non-empty. |
+| `spec.metadataLocation` | `string` | No | Existing Iceberg view metadata file location used to register an absent view. Required when `ownershipMode` is `Enforce`. |
+| `spec.ownershipMode` | `string` | No | Controls whether the operator only observes or may register the view. Defaults to `Observe`; valid values are `Observe`, `Adopt`, and `Enforce`. |
+| `spec.deletionPolicy` | `string` | No | Remote cleanup policy. Defaults to `Orphan`; valid values are `Orphan` and `Delete`. `Delete` requires `Enforce`. |
 
 ### Status
 
@@ -27,7 +27,7 @@ The `Drifted` condition and `driftedFields` report a mismatch in `metadataLocati
 Status records the remote catalog, namespace, view name, observed metadata location, observed generation, and last successful observation.
 All fields in this status schema are optional.
 
-| Field | Schema type | Meaning |
+| Field | Type | Description |
 | --- | --- | --- |
 | `conditions` | `array` of Kubernetes conditions | Condition entries are keyed by `type`; `Ready` reports registration observation, and `Drifted` reports a specified `metadataLocation` mismatch. |
 | `observedGeneration` | `integer` (`int64`) | Latest resource generation reconciled by the controller. |

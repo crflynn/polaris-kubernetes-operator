@@ -11,17 +11,17 @@ It uses a same-namespace `PolarisCatalog` to identify the catalog and connection
 
 ## Fields
 
-| Field | Required | Description |
-|---|---|---|
-| `metadata.name` | Yes | Kubernetes name for this resource. |
-| `metadata.namespace` | Yes | Namespace containing this resource and referenced catalog. |
-| `spec.catalogRef` | Yes | Same-namespace `PolarisCatalog` reference; minimum length 1. |
-| `spec.namespace` | Yes | Ordered Polaris namespace path that stores the policy; at least one item. |
-| `spec.policyName` | Yes | Remote policy identifier; maximum 256 characters and matches `^[A-Za-z0-9_-]+$`. |
-| `spec.type` | Yes | Policy validator type; 1–256 characters. |
-| `spec.description` | No | Policy description. |
-| `spec.content` | No | Policy document validated by Polaris. |
-| `spec.detachAllOnDelete` | No | Explicitly requests Polaris to remove all mappings when deleting this policy; defaults to `false`. Use only when removing mappings not represented by `PolarisPolicyBinding` resources is intended. |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `metadata.name` | `string` | Yes | Kubernetes name for this resource. |
+| `metadata.namespace` | `string` | Yes | Namespace containing this resource and referenced catalog. |
+| `spec.catalogRef` | `string` | Yes | Same-namespace `PolarisCatalog` reference; minimum length 1. |
+| `spec.namespace` | `array` of `string` | Yes | Ordered Polaris namespace path that stores the policy; at least one item. |
+| `spec.policyName` | `string` | Yes | Remote policy identifier; maximum 256 characters and matches `^[A-Za-z0-9_-]+$`. |
+| `spec.type` | `string` | Yes | Policy validator type; 1–256 characters. |
+| `spec.description` | `string` | No | Policy description. |
+| `spec.content` | `string` | No | Policy document validated by Polaris. |
+| `spec.detachAllOnDelete` | `boolean` | No | Explicitly requests Polaris to remove all mappings when deleting this policy; defaults to `false`. Use only when removing mappings not represented by `PolarisPolicyBinding` resources is intended. |
 
 On deletion, the controller removes the remote policy; `detachAllOnDelete` is passed to Polaris to control removal of all policy mappings.
 
@@ -32,7 +32,7 @@ The API records remote catalog, namespace path, policy name, and type in status 
 `status.conditions` reports reconciliation state, and other status fields include observed generation, policy version, inheritance behavior, catalog and connection references, the observed policy identity, and last successful reconciliation time.
 All fields in this status schema are optional.
 
-| Field | Schema type | Meaning |
+| Field | Type | Description |
 |---|---|---|
 | `conditions` | `array` of Kubernetes conditions | Condition entries are keyed by `type`; the controller writes `Ready` for policy reconciliation state. |
 | `observedGeneration` | `integer` (`int64`) | Generation last reconciled by the controller. |

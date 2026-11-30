@@ -11,16 +11,15 @@ Polaris represents both tables and views as `table-like` targets.
 
 ## Fields
 
-| Field | Required | Description |
-|---|---|---|
-| `metadata.name` | Yes | Kubernetes name for this resource. |
-| `metadata.namespace` | Yes | Namespace containing this binding and referenced policy. |
-| `spec.policyRef` | Yes | Name of the same-namespace `PolarisPolicy`; minimum length 1. |
-| `spec.targetType` | Yes | Target type: `catalog`, `namespace`, or `table-like`. |
-| `spec.namespace` | No | Ordered path for namespace and table-like targets; must be empty for a catalog target. |
-| `spec.targetName` | No | Table or view name for a table-like target. |
-| `spec.parameters` | No | Polaris mapping parameters. |
-
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `metadata.name` | `string` | Yes | Kubernetes name for this resource. |
+| `metadata.namespace` | `string` | Yes | Namespace containing this binding and referenced policy. |
+| `spec.policyRef` | `string` | Yes | Name of the same-namespace `PolarisPolicy`; minimum length 1. |
+| `spec.targetType` | `string` | Yes | Target type: `catalog`, `namespace`, or `table-like`. |
+| `spec.namespace` | `array` of `string` | No | Ordered path for namespace and table-like targets; must be empty for a catalog target. |
+| `spec.targetName` | `string` | No | Table or view name for a table-like target. |
+| `spec.parameters` | `map[string]string` | No | Polaris mapping parameters. |
 No field has a declared non-empty default.
 
 The controller detaches the mapping when this binding is deleted.
@@ -32,7 +31,7 @@ The binding records the observed policy, catalog, connection, policy namespace a
 `status.conditions` reports mapping state; status also includes the observed generation and last successful reconciliation time.
 All fields in this status schema are optional.
 
-| Field | Schema type | Meaning |
+| Field | Type | Description |
 |---|---|---|
 | `conditions` | `array` of Kubernetes conditions | Condition entries are keyed by `type`; the controller writes `Ready` for mapping state. |
 | `observedGeneration` | `integer` (`int64`) | Generation of the binding observed by the controller. |

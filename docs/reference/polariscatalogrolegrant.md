@@ -11,18 +11,19 @@ The grant's role reference is namespaced, and the privilege must be supported fo
 
 ## Fields
 
-| Field | Required | Description |
-|---|---|---|
-| `metadata.name` | Yes | Kubernetes name for this resource. |
-| `metadata.namespace` | Yes | Namespace containing this resource and referenced role. |
-| `spec.catalogRoleRef` | Yes | Name of the same-namespace `PolarisCatalogRole`. |
-| `spec.grant.type` | Yes | Securable type: `catalog`, `namespace`, `table`, `view`, or `policy`. |
-| `spec.grant.namespace` | No | Ordered namespace path for namespace, table, view, and policy grants; if supplied, contains at least one item. |
-| `spec.grant.tableName` | No | Table name when the type is `table`. |
-| `spec.grant.viewName` | No | View name when the type is `view`. |
-| `spec.grant.policyName` | No | Policy name when the type is `policy`. |
-| `spec.grant.privilege` | Yes | Privilege supported by the selected resource type and server version; 1–128 characters. |
-| `spec.cascade` | No | Whether revoking this grant also revokes grants on subresources when this resource is deleted; defaults to `false`. |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `metadata.name` | `string` | Yes | Kubernetes name for this resource. |
+| `metadata.namespace` | `string` | Yes | Namespace containing this resource and referenced role. |
+| `spec.catalogRoleRef` | `string` | Yes | Name of the same-namespace `PolarisCatalogRole`. |
+| `spec.grant` | `object` | Yes | Structured grant object; its member fields and types follow. |
+| `spec.grant.type` | `string` | Yes | Securable type: `catalog`, `namespace`, `table`, `view`, or `policy`. |
+| `spec.grant.namespace` | `array` of `string` | No | Ordered namespace path for namespace, table, view, and policy grants; if supplied, contains at least one item. |
+| `spec.grant.tableName` | `string` | No | Table name when the type is `table`. |
+| `spec.grant.viewName` | `string` | No | View name when the type is `view`. |
+| `spec.grant.policyName` | `string` | No | Policy name when the type is `policy`. |
+| `spec.grant.privilege` | `string` | Yes | Privilege supported by the selected resource type and server version; 1–128 characters. |
+| `spec.cascade` | `boolean` | No | Whether revoking this grant also revokes grants on subresources when this resource is deleted; defaults to `false`. |
 On deletion, the controller revokes the recorded grant; `cascade` controls whether that revocation also removes grants on subresources.
 
 The API schema does not enforce type-dependent requirements for `namespace`, `tableName`, `viewName`, or `policyName`.
@@ -34,7 +35,7 @@ The optional `cascade` setting is used only when deleting this resource and cont
 Status records the resolved role, catalog and connection identities, and the grant identity last managed; conditions expose reconciliation state.
 All fields in this status schema are optional.
 
-| Field | Schema type | Meaning |
+| Field | Type | Description |
 | --- | --- | --- |
 | `conditions` | `array` of Kubernetes conditions | Condition entries are keyed by `type`; the controller writes `Ready` for grant reconciliation state. |
 | `observedGeneration` | `integer` (`int64`) | Generation last reconciled by the controller. |

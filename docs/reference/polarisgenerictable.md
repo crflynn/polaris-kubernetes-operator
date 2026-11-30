@@ -11,17 +11,17 @@ Use it only when the Polaris server supports the beta Generic Table API and the 
 
 ## Fields
 
-| Field | Required | Default or constraints | Description |
+| Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `spec.catalogRef` | Yes | Non-empty; same Kubernetes namespace | Name of the `PolarisCatalog`. |
-| `spec.namespace` | Yes | 1–32 non-empty strings | Ordered Polaris namespace path. |
-| `spec.tableName` | Yes | Non-empty | Polaris Generic Table name. |
-| `spec.format` | Yes | Non-empty | Generic table format identifier, such as `delta` or `csv`. |
-| `spec.baseLocation` | No | — | Optional backing data location. |
-| `spec.doc` | No | — | Optional table description. |
-| `spec.properties` | No | — | Optional user-defined properties. |
-| `spec.ownershipMode` | No | `Observe`; `Observe`, `Adopt`, or `Enforce` | Controls whether the operator only observes or may create the table. |
-| `spec.deletionPolicy` | No | `Orphan`; `Orphan` or `Delete` | Remote cleanup policy; `Delete` requires `Enforce`. |
+| `spec.catalogRef` | `string` | Yes | Name of the `PolarisCatalog`; must be non-empty and in the same Kubernetes namespace. |
+| `spec.namespace` | `array` of `string` | Yes | Ordered Polaris namespace path; contains 1–32 non-empty strings. |
+| `spec.tableName` | `string` | Yes | Polaris Generic Table name; must be non-empty. |
+| `spec.format` | `string` | Yes | Generic table format identifier, such as `delta` or `csv`; must be non-empty. |
+| `spec.baseLocation` | `string` | No | Optional backing data location. |
+| `spec.doc` | `string` | No | Optional table description. |
+| `spec.properties` | `map[string]string` | No | Optional user-defined properties. |
+| `spec.ownershipMode` | `string` | No | Controls whether the operator only observes or may create the table. Defaults to `Observe`; valid values are `Observe`, `Adopt`, and `Enforce`. |
+| `spec.deletionPolicy` | `string` | No | Remote cleanup policy; defaults to `Orphan`, and accepts `Orphan` or `Delete`. `Delete` requires `Enforce`. |
 
 ### Status
 
@@ -30,7 +30,7 @@ Status records the remote catalog, namespace, table name, format, base location,
 The `Drifted` condition and `driftedFields` list differences in requested format, non-empty base location or description, or provided properties.
 All fields in this status schema are optional.
 
-| Field | Schema type | Meaning |
+| Field | Type | Description |
 | --- | --- | --- |
 | `conditions` | `array` of Kubernetes conditions | Condition entries are keyed by `type`; `Ready` reports the reconciliation outcome, and `Drifted` reports differences in requested fields. |
 | `observedGeneration` | `integer` (`int64`) | Generation last reconciled by the controller. |

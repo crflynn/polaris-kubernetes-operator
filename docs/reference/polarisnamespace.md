@@ -11,13 +11,13 @@ Its `catalogRef` names a `PolarisCatalog` in the same Kubernetes namespace.
 
 ## Fields
 
-| Field | Required | Default or constraints | Description |
+| Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `spec.catalogRef` | Yes | Non-empty; same Kubernetes namespace | Name of the `PolarisCatalog`. |
-| `spec.namespace` | Yes | 1–32 non-empty strings | Ordered namespace path in Polaris. |
-| `spec.ownershipMode` | No | `Observe`; `Observe`, `Adopt`, or `Enforce` | Controls creation and property reconciliation. |
-| `spec.deletionPolicy` | No | `Orphan`; `Orphan` or `Delete` | Remote namespace cleanup; `Delete` requires `Enforce`. |
-| `spec.properties` | No | — | Polaris namespace properties managed by this resource. |
+| `spec.catalogRef` | `string` | Yes | Name of the `PolarisCatalog`; must be non-empty and in the same Kubernetes namespace. |
+| `spec.namespace` | `array` of `string` | Yes | Ordered namespace path in Polaris; contains 1–32 non-empty strings. |
+| `spec.ownershipMode` | `string` | No | Controls creation and property reconciliation. Defaults to `Observe`; valid values are `Observe`, `Adopt`, and `Enforce`. |
+| `spec.deletionPolicy` | `string` | No | Remote namespace cleanup; defaults to `Orphan`, and accepts `Orphan` or `Delete`. `Delete` requires `Enforce`. |
+| `spec.properties` | `map[string]string` | No | Polaris namespace properties managed by this resource. |
 
 `Observe` reports differences without creating an absent namespace or reconciling property changes.
 `Adopt` uses an existing namespace and begins managing the declared properties without creating an absent namespace.
@@ -31,7 +31,7 @@ The `Drifted` condition and `driftedFields` identify differences in managed prop
 Status records the remote catalog and namespace identity, managed property keys, observed generation, and last successful reconciliation time.
 All fields in this status schema are optional.
 
-| Field | Schema type | Meaning |
+| Field | Type | Description |
 | --- | --- | --- |
 | `conditions` | `array` of Kubernetes conditions | Condition entries are keyed by `type`; `Ready` reports namespace reconciliation, and `Drifted` reports differences in managed properties. |
 | `observedGeneration` | `integer` (`int64`) | Generation last reconciled by the controller. |
