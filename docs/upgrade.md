@@ -58,6 +58,8 @@ After review, repeat the command with `--yes` to apply the CRDs and upgrade the 
 
 Pass Helm upgrade options after `--`, such as `--values path/to/values.yaml`.
 Repeat all values and overrides used by the current release so that settings such as namespace scope, watched namespaces, and allowed Polaris hosts remain configured.
+The script clears `image.digest` so the version-matched image tag takes effect.
+For immutable image pinning, pass the target release digest as a Helm override after `--`, for example `--set-string image.digest=sha256:<digest>`.
 The script does not install a new release.
 It uses Helm's `--wait` with a five-minute timeout by default; set `HELM_TIMEOUT` to change this value and `CRD_WAIT_TIMEOUT` to change the 60-second CRD establishment timeout.
 

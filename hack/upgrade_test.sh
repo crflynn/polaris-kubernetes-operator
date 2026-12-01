@@ -51,7 +51,7 @@ grep -q 'rerun with --yes' "$tmp_dir/preview.log" || fail "preview did not expla
 [[ $(sed -n '1p' "$UPGRADE_TEST_LOG") == kubectl\ diff\ -f\ * ]] || fail "CRD diff was not first"
 [[ $(sed -n '2p' "$UPGRADE_TEST_LOG") == kubectl\ apply\ -f\ * ]] || fail "CRDs were not applied second"
 [[ $(sed -n '3p' "$UPGRADE_TEST_LOG") == kubectl\ wait\ --for=condition=Established\ --timeout=60s\ -f\ * ]] || fail "CRDs were not awaited third"
-grep -q '^helm upgrade release oci://ghcr.io/owner/charts/polaris-kubernetes-operator --version 1.2.3 --namespace polaris-system --wait --timeout 5m --set image.repository=ghcr.io/owner/polaris-kubernetes-operator --set image.tag=1.2.3 --values values.yaml$' "$UPGRADE_TEST_LOG" || fail "Helm upgrade arguments were not preserved"
+grep -Fq 'helm upgrade release oci://ghcr.io/owner/charts/polaris-kubernetes-operator --version 1.2.3 --namespace polaris-system --wait --timeout 5m --set image.repository=ghcr.io/owner/polaris-kubernetes-operator --set image.tag=1.2.3 --set image.digest= --values values.yaml' "$UPGRADE_TEST_LOG" || fail "Helm upgrade arguments were not preserved"
 
 : > "$UPGRADE_TEST_LOG"
 export FAIL_APPLY=true

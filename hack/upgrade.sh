@@ -67,4 +67,5 @@ fi
   --timeout "${HELM_TIMEOUT:-5m}" \
   --set "image.repository=${image}" \
   --set "image.tag=${version}" \
+  --set "image.digest=" \
   "$@"
