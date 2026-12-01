@@ -1,0 +1,12 @@
+{{- if .Values.grafanaDashboard.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "polaris-kubernetes-operator.fullname" . }}-grafana-dashboard
+  labels:
+    {{- include "polaris-kubernetes-operator.labels" . | nindent 4 }}
+    grafana_dashboard: "1"
+data:
+  polaris-kubernetes-operator.json: |-
+{{ .Files.Get "dashboards/operator.json" | indent 4 }}
+{{- end }}

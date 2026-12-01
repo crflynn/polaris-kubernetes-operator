@@ -57,7 +57,26 @@ metrics:
   service:
     port: 8443
 
+serviceMonitor:
+  enabled: false
+  # Add labels required by the Prometheus resource's serviceMonitorSelector.
+  additionalLabels: {}
+  # Empty values use the Prometheus server's global scrape settings.
+  interval: ""
+  scrapeTimeout: ""
+  # The metrics server uses a self-signed certificate by default.
+  # Set insecureSkipVerify=false and provide a trusted CA for production.
+  tlsConfig:
+    insecureSkipVerify: true
+
 podAnnotations: {}
+
+tracing:
+  # Set the OTLP gRPC endpoint to enable OpenTelemetry trace export.
+  endpoint: ""
+
+grafanaDashboard:
+  enabled: false
 podLabels: {}
 nodeSelector: {}
 tolerations: []

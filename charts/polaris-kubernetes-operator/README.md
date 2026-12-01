@@ -74,6 +74,57 @@ allowedHosts:
 Set `image.repository` and `image.tag` to the published operator image.
 `image.digest` can pin an immutable image digest instead of a tag.
 
+## Observability
+
+The operator exports traces with OTLP over gRPC when `OTEL_EXPORTER_OTLP_ENDPOINT` or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is set.
+Set `tracing.endpoint` to the collector endpoint to enable export; leave it empty to disable tracing.
+The operator instruments outbound Polaris HTTP requests and applies the standard `OTEL_*` exporter environment settings.
+
+```yaml
+tracing:
+  endpoint: otel-collector.observability.svc.cluster.local:4317
+```
+
+The chart exposes controller-runtime and Go process metrics through the existing Prometheus metrics endpoint.
+
+Set `serviceMonitor.enabled: true` to install a Prometheus Operator `ServiceMonitor`.
+The Prometheus Operator CRD must already exist, and `metrics.enabled` must remain true.
+Set `serviceMonitor.additionalLabels` to labels required by your Prometheus resource's `serviceMonitorSelector`.
+The chart does not bind the Prometheus ServiceAccount to the metrics-reader ClusterRole; create a ClusterRoleBinding that grants the scraper permission to `get` `/metrics`.
+The ServiceMonitor uses the Prometheus pod's ServiceAccount token file for authentication.
+
+The default `serviceMonitor.tlsConfig.insecureSkipVerify: true` allows scraping with the operator's generated self-signed metrics certificate.
+This disables certificate validation.
+When using a trusted metrics certificate, set `serviceMonitor.tlsConfig.insecureSkipVerify: false` and configure its CA under `serviceMonitor.tlsConfig.ca`.
+The CA Secret must be in the ServiceMonitor namespace.
+
+```yaml
+serviceMonitor:
+  tlsConfig:
+    insecureSkipVerify: false
+    ca:
+      secret:
+        name: metrics-server-ca
+        key: ca.crt
+```
+
+```yaml
+serviceMonitor:
+  enabled: true
+  additionalLabels:
+    release: kube-prometheus-stack
+  interval: 30s
+  scrapeTimeout: 10s
+```
+
+Set `grafanaDashboard.enabled: true` to install a Grafana sidecar-discoverable ConfigMap with an operator dashboard.
+Grafana must have a Prometheus data source and a dashboard sidecar that watches ConfigMaps labeled `grafana_dashboard: "1"`.
+
+```yaml
+grafanaDashboard:
+  enabled: true
+```
+
 ## CRD lifecycle
 
 Helm installs CRDs from the chart's `crds/` directory before rendering the remaining resources.

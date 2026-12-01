@@ -7,6 +7,7 @@ site_dir = "site"
 nav = [
   { "Home" = "index.md" },
   { "Install" = "install.md" },
+  { "Observability" = "observability.md" },
   { "Upgrade" = "upgrade.md" },
   { "Changelog" = "changelog.md" },
   { "Compatibility" = "compatibility.md" },
