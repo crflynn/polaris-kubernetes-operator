@@ -1,7 +1,7 @@
 {
   "format-version": 2,
   "table-uuid": "11111111-1111-4111-8111-111111111111",
-  "location": "s3://polaris-acceptance/warehouse/acceptance-fixture/acceptance-transactions",
+  "location": "s3://polaris-e2e/warehouse/e2e-fixture/e2e-transactions",
   "last-sequence-number": 0,
   "last-updated-ms": 0,
   "last-column-id": 1,

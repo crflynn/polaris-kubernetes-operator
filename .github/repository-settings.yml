@@ -16,8 +16,7 @@ repository:
 # Keep managed labels alphabetized by name.
 labels:
   - name: acceptance
-    color: fbca04
-    description: Acceptance tests and end-to-end test infrastructure
+    state: absent
   - name: api
     color: 5319e7
     description: Custom resource API types, CRDs, and generated schemas
@@ -33,6 +32,9 @@ labels:
   - name: dependencies
     color: 0366d6
     description: Dependency updates for the operator or its development tools
+  - name: e2e
+    color: fbca04
+    description: Live end-to-end tests and supporting infrastructure
   - name: documentation
     color: 0075ca
     description: Improvements or additions to documentation

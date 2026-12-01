@@ -27,12 +27,14 @@ import (
 	polarisv1alpha1 "github.com/apache/polaris-kubernetes-operator/api/v1alpha1"
 	polarisclient "github.com/apache/polaris-kubernetes-operator/internal/polaris"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 )
 
@@ -260,6 +262,118 @@ func assertCatalogDelete(t *testing.T, ctx context.Context, k8sClient client.Cli
 	}
 	if *remote != nil {
 		t.Fatalf("remote catalog was not deleted: %#v", *remote)
+	}
+}
+func TestPolarisCatalogOrphanPolicySkipsRemoteDelete(t *testing.T) {
+	ctx := context.Background()
+	scheme := runtime.NewScheme()
+	if err := polarisv1alpha1.AddToScheme(scheme); err != nil {
+		t.Fatal(err)
+	}
+	catalog := &polarisv1alpha1.PolarisCatalog{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:       testWarehouseCatalogResourceName,
+			Namespace:  testDefaultNamespace,
+			Finalizers: []string{catalogFinalizer},
+		},
+		Spec: polarisv1alpha1.PolarisCatalogSpec{
+			CatalogName:    testWarehouseCatalogName,
+			DeletionPolicy: polarisv1alpha1.PolarisDeletionOrphan,
+		},
+	}
+	k8sClient := fake.NewClientBuilder().WithScheme(scheme).
+		WithStatusSubresource(&polarisv1alpha1.PolarisCatalog{}).WithObjects(catalog).Build()
+	if err := k8sClient.Delete(ctx, catalog); err != nil {
+		t.Fatal(err)
+	}
+	reconciler := &PolarisCatalogReconciler{Client: k8sClient, Scheme: scheme}
+	request := reconcile.Request{NamespacedName: types.NamespacedName{Namespace: catalog.Namespace, Name: catalog.Name}}
+	if _, err := reconciler.Reconcile(ctx, request); err != nil {
+		t.Fatalf("orphan reconcile: %v", err)
+	}
+	stored := &polarisv1alpha1.PolarisCatalog{}
+	if err := k8sClient.Get(ctx, request.NamespacedName, stored); !apierrors.IsNotFound(err) {
+		t.Fatalf("catalog remains after orphan finalization: err=%v", err)
+	}
+}
+
+func TestPolarisCatalogDeletePolicyHandlesNotFoundAndFailures(t *testing.T) {
+	for _, test := range []struct {
+		name          string
+		statusCode    int
+		wantFinalizer bool
+	}{
+		{name: "remote not found", statusCode: http.StatusNotFound},
+		{name: "remote delete fails", statusCode: http.StatusInternalServerError, wantFinalizer: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx := context.Background()
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != http.MethodDelete {
+					t.Errorf("method = %s, want DELETE", r.Method)
+				}
+				w.WriteHeader(test.statusCode)
+			}))
+			defer server.Close()
+
+			scheme := runtime.NewScheme()
+			if err := corev1.AddToScheme(scheme); err != nil {
+				t.Fatal(err)
+			}
+			if err := polarisv1alpha1.AddToScheme(scheme); err != nil {
+				t.Fatal(err)
+			}
+			catalog := &polarisv1alpha1.PolarisCatalog{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:       testWarehouseCatalogResourceName,
+					Namespace:  testDefaultNamespace,
+					Finalizers: []string{catalogFinalizer},
+				},
+				Spec: polarisv1alpha1.PolarisCatalogSpec{
+					ConnectionRef: testRemoteConnectionName,
+					CatalogName:   testWarehouseCatalogName,
+				},
+			}
+			connection := &polarisv1alpha1.PolarisConnection{
+				ObjectMeta: metav1.ObjectMeta{Name: testRemoteConnectionName, Namespace: testDefaultNamespace},
+				Spec: polarisv1alpha1.PolarisConnectionSpec{
+					ManagementURL: server.URL,
+					Auth: polarisv1alpha1.PolarisConnectionAuth{
+						BearerTokenSecretRef: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{Name: testAuthSecretName},
+							Key:                  testTokenKey,
+						},
+					},
+				},
+			}
+			secret := &corev1.Secret{
+				ObjectMeta: metav1.ObjectMeta{Name: testAuthSecretName, Namespace: testDefaultNamespace},
+				Data:       map[string][]byte{testTokenKey: []byte("test-token")},
+			}
+			k8sClient := fake.NewClientBuilder().WithScheme(scheme).
+				WithStatusSubresource(&polarisv1alpha1.PolarisCatalog{}).
+				WithObjects(catalog, connection, secret).Build()
+			if err := k8sClient.Delete(ctx, catalog); err != nil {
+				t.Fatal(err)
+			}
+			reconciler := &PolarisCatalogReconciler{Client: k8sClient, Scheme: scheme}
+			request := reconcile.Request{NamespacedName: types.NamespacedName{Namespace: catalog.Namespace, Name: catalog.Name}}
+			if _, err := reconciler.Reconcile(ctx, request); err != nil {
+				t.Fatalf("delete reconcile: %v", err)
+			}
+			stored := &polarisv1alpha1.PolarisCatalog{}
+			err := k8sClient.Get(ctx, request.NamespacedName, stored)
+			if test.wantFinalizer {
+				if err != nil {
+					t.Fatalf("catalog get: %v", err)
+				}
+				if !controllerutil.ContainsFinalizer(stored, catalogFinalizer) {
+					t.Fatal("delete failure removed the finalizer")
+				}
+			} else if !apierrors.IsNotFound(err) {
+				t.Fatalf("catalog remains after remote NotFound cleanup: err=%v", err)
+			}
+		})
 	}
 }
 

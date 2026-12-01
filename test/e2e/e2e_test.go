@@ -86,14 +86,11 @@ var _ = Describe("Manager", Ordered, func() {
 		_, err = utils.Run(cmd)
 		Expect(err).NotTo(HaveOccurred(), "Failed to validate checked-in examples")
 
-		By("starting the in-cluster Polaris mock")
-		cmd = exec.Command("kubectl", "apply", "-f", "test/e2e/testdata/polaris-mock.yaml")
+		By("waiting for the real Polaris server")
+		cmd = exec.Command("kubectl", "wait", "--for=condition=Available", "deployment/polaris",
+			"-n", "polaris", "--timeout=10m")
 		_, err = utils.Run(cmd)
-		Expect(err).NotTo(HaveOccurred(), "Failed to create Polaris mock")
-		cmd = exec.Command("kubectl", "rollout", "status", "deployment/polaris-mock",
-			"-n", "polaris-mock", "--timeout=2m")
-		_, err = utils.Run(cmd)
-		Expect(err).NotTo(HaveOccurred(), "Polaris mock did not become ready")
+		Expect(err).NotTo(HaveOccurred(), "Polaris server did not become ready")
 
 		By("installing CRDs for the Kustomize deployment")
 		cmd = exec.Command("mise", "exec", "-C", ".", "--", "just", "install")
@@ -105,47 +102,41 @@ var _ = Describe("Manager", Ordered, func() {
 		_, err = utils.Run(cmd)
 		Expect(err).NotTo(HaveOccurred(), "Failed to deploy the controller-manager")
 
-		By("configuring the in-cluster Polaris endpoint allowlist")
+		By("configuring the real Polaris endpoint allowlist")
 		cmd = exec.Command("kubectl", "set", "env", "deployment/"+managerDeploymentName, "-n", namespace,
-			"POLARIS_ALLOWED_HOSTS=polaris-mock.polaris-mock.svc.cluster.local:8080",
+			"POLARIS_ALLOWED_HOSTS=polaris.polaris.svc.cluster.local:8181",
 			"POLARIS_ALLOW_INSECURE_HTTP=true")
 		_, err = utils.Run(cmd)
 		Expect(err).NotTo(HaveOccurred(), "Failed to configure the Polaris endpoint allowlist")
 		cmd = exec.Command("kubectl", "rollout", "status", "deployment/"+managerDeploymentName, "-n", namespace, "--timeout=2m")
 		_, err = utils.Run(cmd)
 		Expect(err).NotTo(HaveOccurred(), "Controller manager did not restart with endpoint policy")
+		By("applying the complete Polaris integration fixture")
+		cmd = exec.Command("kubectl", "apply", "-f", "test/e2e/config/polaris-connection.yaml")
+		_, err = utils.Run(cmd)
+		Expect(err).NotTo(HaveOccurred(), "Failed to apply the Polaris connection fixture")
+		cmd = exec.Command("kubectl", "apply", "-f", "test/e2e/config/polaris-catalog.yaml")
+		_, err = utils.Run(cmd)
+		Expect(err).NotTo(HaveOccurred(), "Failed to apply the Polaris catalog fixture")
+		cmd = exec.Command("kubectl", "apply", "-f", "test/e2e/config/polaris-resources.yaml")
+		_, err = utils.Run(cmd)
+		Expect(err).NotTo(HaveOccurred(), "Failed to apply Polaris resource fixtures")
+		By("waiting for every Polaris custom resource")
+		cmd = exec.Command("kubectl", "wait", "--for=condition=Ready", "--namespace", "polaris-e2e",
+			"--timeout=5m", "-f", "test/e2e/config/polaris-resources.yaml")
+		_, err = utils.Run(cmd)
+		Expect(err).NotTo(HaveOccurred(), "Polaris resources did not become Ready")
 	})
 
-	// After all tests have executed, clean up the test resources and cluster objects.
+	// The test-e2e recipe destroys the isolated Kind cluster after this suite.
 	AfterAll(func() {
-		By("deleting the reconciliation test resources")
-		cmd := exec.Command("kubectl", "delete", "polariscatalog", "polaris-e2e-warehouse",
-			"-n", namespace, "--ignore-not-found=true", "--wait=true", "--timeout=2m")
-		_, _ = utils.Run(cmd)
-		cmd = exec.Command("kubectl", "delete", "polarisconnection/polaris-e2e",
-			"secret/polaris-e2e-auth", "-n", namespace, "--ignore-not-found=true", "--wait=true")
-		_, _ = utils.Run(cmd)
-
 		By("cleaning up the curl pod for metrics")
-		cmd = exec.Command("kubectl", "delete", "pod", "curl-metrics", "-n", namespace, "--ignore-not-found=true")
+		cmd := exec.Command("kubectl", "delete", "pod", "curl-metrics", "-n", namespace, "--ignore-not-found=true")
 		_, _ = utils.Run(cmd)
 
 		By("removing the metrics reader ClusterRoleBinding")
 		cmd = exec.Command("kubectl", "delete", "clusterrolebinding", metricsRoleBindingName,
 			"--ignore-not-found=true")
-		_, _ = utils.Run(cmd)
-
-		By("undeploying the controller-manager")
-		cmd = exec.Command("mise", "exec", "-C", ".", "--", "just", "undeploy")
-		_, _ = utils.Run(cmd)
-
-		By("uninstalling CRDs")
-		cmd = exec.Command("mise", "exec", "-C", ".", "--", "just", "uninstall")
-		_, _ = utils.Run(cmd)
-
-		By("removing test namespaces")
-		cmd = exec.Command("kubectl", "delete", "ns", namespace, examplesNamespace, "polaris-mock",
-			"--ignore-not-found=true", "--wait=true", "--timeout=2m")
 		_, _ = utils.Run(cmd)
 	})
 
@@ -323,47 +314,50 @@ var _ = Describe("Manager", Ordered, func() {
 			Eventually(verifyMetricsAvailable, 2*time.Minute).Should(Succeed())
 		})
 
-		It("reconciles a Polaris connection and catalog against the in-cluster mock", func() {
-			By("applying the mock Polaris credentials and custom resources")
-			cmd := exec.Command("kubectl", "apply", "-f", "test/e2e/testdata/polaris-resources.yaml")
-			_, err := utils.Run(cmd)
-			Expect(err).NotTo(HaveOccurred(), "Failed to apply reconciliation test resources")
-
+		It("reconciles resources against the real Polaris server", func() {
 			By("waiting for the Polaris connection check to succeed")
-			cmd = exec.Command("kubectl", "wait", "--for=condition=Ready",
-				"polarisconnection/polaris-e2e", "-n", namespace, "--timeout=2m")
-			_, err = utils.Run(cmd)
+			cmd := exec.Command("kubectl", "wait", "--for=condition=Ready",
+				"polarisconnection/polaris", "-n", "polaris-e2e", "--timeout=5m")
+			_, err := utils.Run(cmd)
 			Expect(err).NotTo(HaveOccurred(), "PolarisConnection did not become Ready")
 
-			By("checking the connection's discovered catalog capability")
-			cmd = exec.Command("kubectl", "get", "polarisconnection", "polaris-e2e", "-n", namespace,
+			By("checking the real Polaris server's discovered catalog capability")
+			cmd = exec.Command("kubectl", "get", "polarisconnection", "polaris", "-n", "polaris-e2e",
 				"-o", "jsonpath={.status.capabilities[0]}")
 			output, err := utils.Run(cmd)
 			Expect(err).NotTo(HaveOccurred())
-			Expect(output).To(Equal("GET /v1/{prefix}/namespaces"))
+			Expect(output).To(ContainSubstring("namespaces"))
 
-			By("waiting for the Polaris catalog to reconcile")
-			cmd = exec.Command("kubectl", "wait", "--for=condition=Ready",
-				"polariscatalog/polaris-e2e-warehouse", "-n", namespace, "--timeout=2m")
+			By("waiting for all Polaris resource fixtures to reconcile")
+			cmd = exec.Command("kubectl", "wait", "--for=condition=Ready", "--namespace", "polaris-e2e",
+				"--timeout=5m", "-f", "test/e2e/config/polaris-resources.yaml")
 			_, err = utils.Run(cmd)
-			Expect(err).NotTo(HaveOccurred(), "PolarisCatalog did not become Ready")
+			Expect(err).NotTo(HaveOccurred(), "Polaris resource fixtures did not become Ready")
 
-			By("checking the catalog version returned by Polaris")
-			cmd = exec.Command("kubectl", "get", "polariscatalog", "polaris-e2e-warehouse", "-n", namespace,
-				"-o", "jsonpath={.status.entityVersion}")
+			By("checking the catalog entity version from Polaris")
+			cmd = exec.Command("kubectl", "get", "polariscatalog", "e2e-warehouse",
+				"-n", "polaris-e2e", "-o", "jsonpath={.status.entityVersion}")
 			output, err = utils.Run(cmd)
 			Expect(err).NotTo(HaveOccurred())
-			Expect(output).To(Equal("23"))
+			Expect(output).NotTo(BeEmpty())
 
-			By("deleting the catalog and waiting for its remote-delete finalizer")
-			cmd = exec.Command("kubectl", "delete", "polariscatalog", "polaris-e2e-warehouse",
-				"-n", namespace, "--wait=true", "--timeout=2m")
+			By("querying Polaris directly to verify the reconciled resources")
+			Expect(verifyPolarisResourcesFromAPI()).To(Succeed())
+
+			By("creating a dedicated Polaris catalog for remote-finalizer verification")
+			cmd = exec.Command("kubectl", "apply", "-f", "test/e2e/testdata/polaris-catalog.yaml")
 			_, err = utils.Run(cmd)
-			Expect(err).NotTo(HaveOccurred(), "PolarisCatalog finalizer did not complete")
-			cmd = exec.Command("kubectl", "delete", "polarisconnection/polaris-e2e",
-				"secret/polaris-e2e-auth", "-n", namespace, "--wait=true")
+			Expect(err).NotTo(HaveOccurred(), "Failed to create the finalizer test catalog")
+			cmd = exec.Command("kubectl", "wait", "--for=condition=Ready",
+				"polariscatalog/polaris-e2e-delete-check", "-n", "polaris-e2e", "--timeout=5m")
 			_, err = utils.Run(cmd)
-			Expect(err).NotTo(HaveOccurred(), "Failed to remove reconciliation test resources")
+			Expect(err).NotTo(HaveOccurred(), "Finalizer test catalog did not become Ready")
+
+			By("deleting the catalog and waiting for Polaris remote deletion")
+			cmd = exec.Command("kubectl", "delete", "polariscatalog/polaris-e2e-delete-check",
+				"-n", "polaris-e2e", "--wait=true", "--timeout=5m")
+			_, err = utils.Run(cmd)
+			Expect(err).NotTo(HaveOccurred(), "Catalog finalizer did not complete")
 		})
 
 		// +kubebuilder:scaffold:e2e-webhooks-checks

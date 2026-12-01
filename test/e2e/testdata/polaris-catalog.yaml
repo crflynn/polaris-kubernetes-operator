@@ -1,19 +1,19 @@
 apiVersion: polaris.apache.org/v1alpha1
 kind: PolarisCatalog
 metadata:
-  name: acceptance-warehouse
-  namespace: polaris-acceptance
+  name: polaris-e2e-delete-check
+  namespace: polaris-e2e
 spec:
   connectionRef: polaris
-  catalogName: acceptance-warehouse
+  catalogName: e2e-delete-check
   type: INTERNAL
   properties:
-    default-base-location: s3://polaris-acceptance/warehouse/
+    default-base-location: s3://polaris-e2e/e2e-delete-check/
   storageConfigInfo:
     storageType: S3
     storageName: rustfs
     allowedLocations:
-      - s3://polaris-acceptance/warehouse/
+      - s3://polaris-e2e/e2e-delete-check/
     endpoint: http://rustfs-svc.rustfs-system.svc.cluster.local:9000
     region: us-east-1
     pathStyleAccess: true

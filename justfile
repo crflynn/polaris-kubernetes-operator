@@ -1,7 +1,7 @@
 # Keep imports and commands alphabetized.
 set shell := ["bash", "-o", "pipefail", "-c"]
 
-import "justfiles/acceptance.just"
+import "justfiles/e2e.just"
 import "justfiles/build.just"
 import "justfiles/deploy.just"
 import "justfiles/docs.just"

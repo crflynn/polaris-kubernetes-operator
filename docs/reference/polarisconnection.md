@@ -98,4 +98,4 @@ spec:
 
 - [OAuth client credentials](https://github.com/crflynn/polaris-kubernetes-operator/blob/main/examples/connections/client-credentials.yaml)
 - [Bearer token with custom CA](https://github.com/crflynn/polaris-kubernetes-operator/blob/main/examples/connections/bearer-token-custom-ca.yaml)
-- [Generic Table API opt-in](https://github.com/crflynn/polaris-kubernetes-operator/blob/main/test/acceptance/config/polaris-connection.yaml)
+- [Generic Table API opt-in](https://github.com/crflynn/polaris-kubernetes-operator/blob/main/test/e2e/config/polaris-connection.yaml)

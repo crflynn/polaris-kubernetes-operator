@@ -17,7 +17,7 @@ Run project commands through mise so the selected tool versions are on `PATH`:
 mise exec -C . -- just help
 ```
 
-The End-to-End test and Kind-based acceptance environment require a Docker-compatible container runtime.
+The end-to-end suite provisions its own Kind cluster and requires a Docker-compatible container runtime.
 The unit and controller tests use `setup-envtest`, which the project recipes download when needed.
 
 ## Source layout
@@ -84,8 +84,8 @@ Run the Kubernetes end-to-end suite with:
 mise exec -C . -- just test-e2e
 ```
 
-The E2E recipe uses the isolated `polaris-kubernetes-operator-test-e2e` Kind cluster and deletes it when the test process exits.
-A Docker-compatible container runtime is required.
+The E2E recipe provisions Apache Polaris with PostgreSQL and RustFS in the isolated Kind cluster, then runs the controller and resource reconciliation checks against that real server.
+A Docker-compatible container runtime is required, and the cluster is deleted when the test process exits.
 
 Validate the chart with:
 
@@ -96,26 +96,6 @@ mise exec -C . -- just helm-template
 
 `just validate-examples` applies CRDs to the current Kubernetes context and then uses server-side dry run to validate the example manifests.
 Check `kubectl config current-context` before running it; use a disposable cluster when you do not intend to modify an existing cluster.
-
-## Local acceptance environment
-
-The acceptance environment deploys Apache Polaris, PostgreSQL, CloudNativePG, RustFS, and the operator to a persistent Kind cluster.
-It exercises the operator against a live Polaris API rather than the in-cluster API mock used by the E2E suite.
-
-Create and prepare the acceptance cluster with:
-
-```sh
-mise exec -C . -- just acceptance-up
-```
-
-Remove it when finished:
-
-```sh
-mise exec -C . -- just acceptance-down
-```
-
-The cluster is not automatically deleted after acceptance commands.
-Run `mise exec -C . -- just --list` to see the available acceptance recipes.
 
 ## Build and preview documentation
 
