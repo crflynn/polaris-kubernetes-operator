@@ -5,7 +5,6 @@ metadata:
   namespace: polaris-e2e
 spec:
   managementURL: http://polaris.polaris.svc.cluster.local:8181/api/management/v1
-  catalogURL: http://polaris.polaris.svc.cluster.local:8181/api/catalog?warehouse=e2e-warehouse
   tokenURL: http://polaris.polaris.svc.cluster.local:8181/api/catalog/v1/oauth/tokens
   realm: POLARIS
   enableBetaGenericTables: true

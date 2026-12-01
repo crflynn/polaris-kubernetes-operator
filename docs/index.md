@@ -13,6 +13,7 @@ It does not install an Apache Polaris server.
 - [Install the operator](install.md) with the published Helm chart.
 - [Upgrade an existing release](upgrade.md), including its CRDs and container image.
 - [Apply resource examples](examples.md) after configuring a Polaris endpoint.
+- [Polaris compatibility matrix](compatibility.md) for tested Polaris releases and API capabilities.
 - Browse the [custom resource reference](reference/index.md) for every supported resource kind.
 - Read the [developer guide](development.md) for repository structure, code generation, and validation workflows.
 - Review the [Helm chart README](https://github.com/crflynn/polaris-kubernetes-operator/blob/main/charts/polaris-kubernetes-operator/README.md) for configuration values and CRD lifecycle details.
