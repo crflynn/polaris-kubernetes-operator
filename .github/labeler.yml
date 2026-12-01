@@ -1,9 +1,4 @@
 # Keep label rules alphabetized by label name.
-acceptance:
-  - changed-files:
-      - any-glob-to-any-file:
-          - test/**
-          - justfiles/acceptance.just
 
 api:
   - changed-files:
@@ -41,6 +36,13 @@ dependencies:
           - tools/go.mod
           - tools/go.sum
           - mise.toml
+
+e2e:
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/workflows/test-e2e.yml
+          - justfiles/e2e.just
+          - test/e2e/**
 
 documentation:
   - changed-files:

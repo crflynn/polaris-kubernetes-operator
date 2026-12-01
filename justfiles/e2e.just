@@ -37,7 +37,7 @@ e2e-database:
         --version "{{e2e-cnpg-chart-version}}" --namespace "{{e2e-cnpg-namespace}}" --create-namespace \
         --wait --timeout=5m
     "{{kubectl}}" wait --for=condition=Established crd/clusters.postgresql.cnpg.io --timeout=2m
-    "{{kubectl}}" apply --namespace "{{e2e-polaris-namespace}}" -f test/acceptance/config/postgres.yaml
+    "{{kubectl}}" apply --namespace "{{e2e-polaris-namespace}}" -f test/e2e/config/postgres.yaml
     "{{kubectl}}" wait --for=condition=Ready cluster/polaris-postgres \
         --namespace "{{e2e-polaris-namespace}}" --timeout=5m
     "{{kubectl}}" exec --namespace "{{e2e-polaris-namespace}}" polaris-postgres-1 -- \
@@ -55,7 +55,7 @@ e2e-database:
 [private]
 e2e-polaris:
     "{{kubectl}}" delete job polaris-bootstrap --namespace "{{e2e-namespace}}" --ignore-not-found=true
-    "{{kubectl}}" apply --namespace "{{e2e-namespace}}" -f test/acceptance/config/polaris-bootstrap.yaml
+    "{{kubectl}}" apply --namespace "{{e2e-namespace}}" -f test/e2e/config/polaris-bootstrap.yaml
     "{{kubectl}}" wait --for=condition=Complete job/polaris-bootstrap \
         --namespace "{{e2e-namespace}}" --timeout=5m
     "{{helm}}" upgrade --install polaris polaris/polaris \
@@ -115,11 +115,11 @@ e2e-storage:
         --wait --timeout=5m
     "{{kubectl}}" create configmap polaris-e2e-iceberg-metadata \
         --namespace "{{e2e-namespace}}" \
-        --from-file=iceberg-table-metadata.json=test/acceptance/config/iceberg-table-metadata.json \
-        --from-file=iceberg-view-metadata.json=test/acceptance/config/iceberg-view-metadata.json \
+        --from-file=iceberg-table-metadata.json=test/e2e/config/iceberg-table-metadata.json \
+        --from-file=iceberg-view-metadata.json=test/e2e/config/iceberg-view-metadata.json \
         --dry-run=client -o yaml | "{{kubectl}}" apply -f -
     "{{kubectl}}" delete job rustfs-bootstrap --namespace "{{e2e-namespace}}" --ignore-not-found=true
-    "{{kubectl}}" apply --namespace "{{e2e-namespace}}" -f test/acceptance/config/rustfs-bootstrap.yaml
+    "{{kubectl}}" apply --namespace "{{e2e-namespace}}" -f test/e2e/config/rustfs-bootstrap.yaml
     "{{kubectl}}" wait --for=condition=Complete job/rustfs-bootstrap \
         --namespace "{{e2e-namespace}}" --timeout=3m
 

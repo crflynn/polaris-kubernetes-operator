@@ -112,18 +112,18 @@ var _ = Describe("Manager", Ordered, func() {
 		_, err = utils.Run(cmd)
 		Expect(err).NotTo(HaveOccurred(), "Controller manager did not restart with endpoint policy")
 		By("applying the complete Polaris integration fixture")
-		cmd = exec.Command("kubectl", "apply", "-f", "test/acceptance/config/polaris-connection.yaml")
+		cmd = exec.Command("kubectl", "apply", "-f", "test/e2e/config/polaris-connection.yaml")
 		_, err = utils.Run(cmd)
 		Expect(err).NotTo(HaveOccurred(), "Failed to apply the Polaris connection fixture")
-		cmd = exec.Command("kubectl", "apply", "-f", "test/acceptance/config/polaris-catalog.yaml")
+		cmd = exec.Command("kubectl", "apply", "-f", "test/e2e/config/polaris-catalog.yaml")
 		_, err = utils.Run(cmd)
 		Expect(err).NotTo(HaveOccurred(), "Failed to apply the Polaris catalog fixture")
-		cmd = exec.Command("kubectl", "apply", "-f", "test/acceptance/config/polaris-resources.yaml")
+		cmd = exec.Command("kubectl", "apply", "-f", "test/e2e/config/polaris-resources.yaml")
 		_, err = utils.Run(cmd)
 		Expect(err).NotTo(HaveOccurred(), "Failed to apply Polaris resource fixtures")
 		By("waiting for every Polaris custom resource")
 		cmd = exec.Command("kubectl", "wait", "--for=condition=Ready", "--namespace", "polaris-acceptance",
-			"--timeout=5m", "-f", "test/acceptance/config/polaris-resources.yaml")
+			"--timeout=5m", "-f", "test/e2e/config/polaris-resources.yaml")
 		_, err = utils.Run(cmd)
 		Expect(err).NotTo(HaveOccurred(), "Polaris resources did not become Ready")
 	})
@@ -328,9 +328,9 @@ var _ = Describe("Manager", Ordered, func() {
 			Expect(err).NotTo(HaveOccurred())
 			Expect(output).To(ContainSubstring("namespaces"))
 
-			By("waiting for all fourteen Polaris resource kinds to reconcile")
+			By("waiting for all Polaris resource fixtures to reconcile")
 			cmd = exec.Command("kubectl", "wait", "--for=condition=Ready", "--namespace", "polaris-acceptance",
-				"--timeout=5m", "-f", "test/acceptance/config/polaris-resources.yaml")
+				"--timeout=5m", "-f", "test/e2e/config/polaris-resources.yaml")
 			_, err = utils.Run(cmd)
 			Expect(err).NotTo(HaveOccurred(), "Polaris resource fixtures did not become Ready")
 
@@ -340,6 +340,10 @@ var _ = Describe("Manager", Ordered, func() {
 			output, err = utils.Run(cmd)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(output).NotTo(BeEmpty())
+
+			By("querying Polaris directly to verify the reconciled resources")
+			Expect(verifyPolarisResourcesFromAPI()).To(Succeed())
+
 			By("creating a dedicated Polaris catalog for remote-finalizer verification")
 			cmd = exec.Command("kubectl", "apply", "-f", "test/e2e/testdata/polaris-catalog.yaml")
 			_, err = utils.Run(cmd)
