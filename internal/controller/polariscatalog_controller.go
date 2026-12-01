@@ -79,6 +79,11 @@ func (r *PolarisCatalogReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 		}
 		return ctrl.Result{}, err
 	}
+	if !catalog.DeletionTimestamp.IsZero() && controllerutil.ContainsFinalizer(catalog, catalogFinalizer) &&
+		catalog.Spec.DeletionPolicy == polarisv1alpha1.PolarisDeletionOrphan {
+		controllerutil.RemoveFinalizer(catalog, catalogFinalizer)
+		return ctrl.Result{}, r.Update(ctx, catalog)
+	}
 
 	connection := &polarisv1alpha1.PolarisConnection{}
 	if err := r.Get(ctx, types.NamespacedName{Namespace: catalog.Namespace, Name: catalog.Spec.ConnectionRef}, connection); err != nil {
