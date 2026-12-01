@@ -11,6 +11,7 @@ It does not install an Apache Polaris server.
 ## Start here
 
 - [Install the operator](install.md) with the published Helm chart.
+- [Configure metrics, traces, and the Grafana dashboard](observability.md).
 - [Upgrade an existing release](upgrade.md), including its CRDs and container image.
 - [Apply resource examples](examples.md) after configuring a Polaris endpoint.
 - [Polaris compatibility matrix](compatibility.md) for tested Polaris releases and API capabilities.
