@@ -32,6 +32,7 @@ tracing:
 ```
 
 The operator instruments outbound HTTP requests to Polaris.
+The operator propagates W3C Trace Context and baggage headers on outbound requests.
 Trace data includes HTTP client spans; it does not include custom spans for every reconciliation step.
 Set `OTEL_SERVICE_NAME` and other supported OpenTelemetry environment variables as needed for your collector configuration.
 The service name defaults to `polaris-kubernetes-operator` in the Helm deployment.
