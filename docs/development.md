@@ -68,8 +68,9 @@ Run the unit and envtest-backed controller suite with:
 mise exec -C . -- just test
 ```
 
-This recipe regenerates manifests and code, formats Go files, runs `go vet`, installs the envtest Kubernetes assets, runs `go test ./...`, and enforces the 30% repository-wide statement-coverage minimum.
+This recipe regenerates manifests and code, formats Go files, runs `go vet`, tests the CRD upgrade script, installs the envtest Kubernetes assets, runs `go test ./...`, and enforces the 30% repository-wide statement-coverage minimum.
 The first run downloads the envtest assets when they are not already present.
+Run only the CRD upgrade script tests with `mise exec -C . -- just test-upgrade-script`.
 
 Run static analysis with:
 

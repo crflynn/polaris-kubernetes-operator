@@ -74,7 +74,7 @@ Set `image.repository` and `image.tag` to the published operator image.
 
 Helm installs CRDs from the chart's `crds/` directory before rendering the remaining resources.
 Helm does not upgrade or delete these CRDs.
-When upgrading the chart, apply updated CRDs separately before upgrading the operator; uninstalling the chart leaves CRDs and custom resources intact.
+When upgrading a release, use `hack/upgrade.sh` from the operator source checkout to preview and apply the target CRDs before the Helm upgrade; see the [upgrade guide](../../docs/upgrade.md).
 
 The files in `crds/` are generated from `config/crd/bases/`.
 Run `just sync-chart-crds` whenever API schemas change.
