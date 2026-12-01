@@ -221,6 +221,11 @@ func main() {
 		setupLog.Info("Polaris endpoint host allowlist is empty; host-based checks are disabled")
 	}
 
+	leaderElectionID := strings.TrimSpace(os.Getenv("LEADER_ELECTION_ID"))
+	if leaderElectionID == "" {
+		leaderElectionID = "b7d3b215.apache.org"
+	}
+
 	mgr, err := ctrl.NewManager(restConfig, ctrl.Options{
 		Scheme:                 scheme,
 		Cache:                  cacheOptions,
@@ -228,7 +233,7 @@ func main() {
 		WebhookServer:          webhookServer,
 		HealthProbeBindAddress: probeAddr,
 		LeaderElection:         enableLeaderElection,
-		LeaderElectionID:       "b7d3b215.apache.org",
+		LeaderElectionID:       leaderElectionID,
 		// LeaderElectionReleaseOnCancel defines if the leader should step down voluntarily
 		// when the Manager ends. This requires the binary to immediately end when the
 		// Manager is stopped, otherwise, this setting is unsafe. Setting this significantly
