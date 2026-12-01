@@ -12,10 +12,24 @@ The chart creates the operator's metrics authentication roles, but your Promethe
 Create a ClusterRoleBinding for the chart's metrics-reader ClusterRole, or grant equivalent access through your platform's existing policy.
 
 The endpoint exposes controller-runtime reconciliation and work-queue metrics, plus Go runtime and process metrics.
-The chart does not create a ServiceMonitor or configure a Prometheus scrape job.
-Configure your Prometheus installation to scrape the chart's metrics Service over HTTPS with a bearer token and a trusted certificate.
-The metrics Service name is `<release-name>-metrics` unless you set a name override.
-The port is configurable with `metrics.service.port`.
+When using Helm, set `serviceMonitor.enabled: true` to create a Prometheus Operator `ServiceMonitor`.
+The Prometheus Operator CRD must already be installed.
+The chart does not create a Prometheus scrape job when the ServiceMonitor feature is disabled.
+The ServiceMonitor uses the Prometheus pod's ServiceAccount token file; bind that ServiceAccount to the chart's metrics-reader ClusterRole so it can read `/metrics`.
+The ServiceMonitor is labeled with the chart labels; set `serviceMonitor.additionalLabels` to match your Prometheus resource's `serviceMonitorSelector`.
+The metrics Service is named `<release-name>-metrics` by default; set `metrics.service.port` to change its port.
+
+```yaml
+serviceMonitor:
+  enabled: true
+  additionalLabels:
+    release: kube-prometheus-stack
+  interval: 30s
+  scrapeTimeout: 10s
+```
+
+The default `serviceMonitor.tlsConfig.insecureSkipVerify: true` disables certificate validation to support the generated self-signed metrics certificate.
+For production, provide a trusted metrics serving certificate and configure `serviceMonitor.tlsConfig` with its CA rather than disabling verification.
 
 The bundled dashboard uses reconciliation rate, reconcile errors, reconcile duration, work-queue depth, process memory, and goroutine count.
 It requires a Prometheus data source that scrapes the operator metrics Service.

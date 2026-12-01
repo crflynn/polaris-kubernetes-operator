@@ -86,6 +86,26 @@ tracing:
 ```
 
 The chart exposes controller-runtime and Go process metrics through the existing Prometheus metrics endpoint.
+
+Set `serviceMonitor.enabled: true` to install a Prometheus Operator `ServiceMonitor`.
+The Prometheus Operator CRD must already exist, and `metrics.enabled` must remain true.
+Set `serviceMonitor.additionalLabels` to labels required by your Prometheus resource's `serviceMonitorSelector`.
+The chart does not bind the Prometheus ServiceAccount to the metrics-reader ClusterRole; create a ClusterRoleBinding that grants the scraper permission to `get` `/metrics`.
+The ServiceMonitor uses the Prometheus pod's ServiceAccount token file for authentication.
+
+The default `serviceMonitor.tlsConfig.insecureSkipVerify: true` allows scraping with the operator's generated self-signed metrics certificate.
+This disables certificate validation.
+For production, configure the metrics server with a trusted serving certificate and set `serviceMonitor.tlsConfig` to validate it.
+
+```yaml
+serviceMonitor:
+  enabled: true
+  additionalLabels:
+    release: kube-prometheus-stack
+  interval: 30s
+  scrapeTimeout: 10s
+```
+
 Set `grafanaDashboard.enabled: true` to install a Grafana sidecar-discoverable ConfigMap with an operator dashboard.
 Grafana must have a Prometheus data source and a dashboard sidecar that watches ConfigMaps labeled `grafana_dashboard: "1"`.
 

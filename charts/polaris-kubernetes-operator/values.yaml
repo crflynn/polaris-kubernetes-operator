@@ -57,6 +57,18 @@ metrics:
   service:
     port: 8443
 
+serviceMonitor:
+  enabled: false
+  # Add labels required by the Prometheus resource's serviceMonitorSelector.
+  additionalLabels: {}
+  # Empty values use the Prometheus server's global scrape settings.
+  interval: ""
+  scrapeTimeout: ""
+  # The metrics endpoint uses a self-signed certificate by default.
+  # Configure a trusted CA here for production instead of skipping verification.
+  tlsConfig:
+    insecureSkipVerify: true
+
 podAnnotations: {}
 
 tracing:
