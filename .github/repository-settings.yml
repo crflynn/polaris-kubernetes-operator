@@ -17,7 +17,7 @@ repository:
 labels:
   - name: acceptance
     color: fbca04
-    description: Acceptance tests and end-to-end test infrastructure
+    description: End-to-end test suite and infrastructure
   - name: api
     color: 5319e7
     description: Custom resource API types, CRDs, and generated schemas

@@ -1,0 +1,19 @@
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisCatalog
+metadata:
+  name: polaris-e2e-warehouse
+  namespace: polaris-acceptance
+spec:
+  connectionRef: polaris
+  catalogName: e2e-warehouse
+  type: INTERNAL
+  properties:
+    default-base-location: s3://polaris-acceptance/e2e-warehouse/
+  storageConfigInfo:
+    storageType: S3
+    storageName: rustfs
+    allowedLocations:
+      - s3://polaris-acceptance/e2e-warehouse/
+    endpoint: http://rustfs-svc.rustfs-system.svc.cluster.local:9000
+    region: us-east-1
+    pathStyleAccess: true
