@@ -19,12 +19,13 @@ export OWNER=your-github-owner
 export VERSION=0.2.0
 export RELEASE=polaris-operator
 export NAMESPACE=polaris-system
-
-CHART="oci://ghcr.io/${OWNER}/charts/polaris-kubernetes-operator"
-CRDS_FILE="${TMPDIR:-/tmp}/polaris-kubernetes-operator-crds-${VERSION}.yaml"
 ```
 
 Replace `0.2.0` with the target release version.
+The upgrade script uses this version for both the chart and image.
+
+The script requires Bash, Helm, and kubectl.
+It uses the active Kubernetes context.
 
 ## CRD changes between releases
 
@@ -32,49 +33,36 @@ Compared with v0.1.2, v0.2.0 adds three optional fields to `PolarisCatalog.spec.
 No CRD fields were removed or changed, so this update does not require migration of existing custom resources.
 For other source and target versions, review the CRD diff and release notes before applying the target schemas.
 
-## Apply the target CRDs
+## Apply the target CRDs and upgrade
 
-The chart installs CRDs during an initial install, but Helm does not upgrade or delete CRDs.
-Apply the target release's CRDs before upgrading the operator deployment.
+Helm installs CRDs during an initial install, but it does not upgrade or delete them.
+The upgrade script downloads the version-pinned chart's CRDs, displays `kubectl diff`, applies them, waits for them to become established, and then upgrades the existing Helm release.
 
-Download the CRDs from the version-pinned chart and review the changes:
-
-```sh
-helm show crds "$CHART" --version "$VERSION" > "$CRDS_FILE"
-kubectl diff -f "$CRDS_FILE"
-```
-
-`kubectl diff` exits with status `1` when it finds differences.
-Review the diff and the release notes before continuing, especially when a schema change removes or changes fields.
-
-Apply the CRDs and wait for them to become established before upgrading the operator:
+Run the script without `--yes` to preview the CRD diff without changing the cluster:
 
 ```sh
-kubectl apply -f "$CRDS_FILE"
-kubectl wait --for=condition=Established --timeout=60s -f "$CRDS_FILE"
+./hack/upgrade.sh "$OWNER" "$VERSION" "$RELEASE" "$NAMESPACE" \
+  -- --set-string 'allowedHosts[0]=polaris.example.com'
 ```
+
+Review the diff and release notes before applying target schemas, especially when a schema change removes or changes fields.
+Back up custom resources before applying a CRD change that requires migration or removes fields.
+`kubectl diff` status `1` means that it found differences; statuses above `1` stop the script.
+
+After review, repeat the command with `--yes` to apply the CRDs and upgrade the operator:
+
+```sh
+./hack/upgrade.sh "$OWNER" "$VERSION" "$RELEASE" "$NAMESPACE" \
+  --yes -- --set-string 'allowedHosts[0]=polaris.example.com'
+```
+
+Pass Helm upgrade options after `--`, such as `--values path/to/values.yaml`.
+Repeat all values and overrides used by the current release so that settings such as namespace scope, watched namespaces, and allowed Polaris hosts remain configured.
+The script does not install a new release.
+It uses Helm's `--wait` with a five-minute timeout by default; set `HELM_TIMEOUT` to change this value and `CRD_WAIT_TIMEOUT` to change the 60-second CRD establishment timeout.
 
 Do not delete CRDs as part of a routine upgrade.
 Deleting a CRD also deletes the custom resources stored under that API.
-
-## Upgrade the Helm release
-
-Use the same release name and namespace as the existing installation.
-Reapply the values file and command-line overrides used by the existing release so the upgrade preserves settings such as namespace scope, watched namespaces, and allowed Polaris hosts.
-
-This example matches the published image version to the chart version and repeats the host setting from the [installation guide](install.md):
-
-```sh
-helm upgrade "$RELEASE" "$CHART" \
-  --version "$VERSION" \
-  --namespace "$NAMESPACE" \
-  --set "image.repository=ghcr.io/${OWNER}/polaris-kubernetes-operator" \
-  --set "image.tag=${VERSION}" \
-  --set-string 'allowedHosts[0]=polaris.example.com'
-```
-
-If the installation uses a values file, pass that file with `--values path/to/values.yaml` and retain its current configuration.
-The command above does not install a new release if `RELEASE` is not already installed.
 
 ## Verify the upgrade
 
