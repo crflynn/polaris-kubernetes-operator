@@ -16,6 +16,7 @@ It refers to a `PolarisConnection` in the same Kubernetes namespace.
 | `spec.connectionRef` | `string` | Yes | Name of the `PolarisConnection` used to access Polaris. The reference must be in the same namespace. |
 | `spec.catalogName` | `string` | Yes | Catalog name used by Polaris; it can differ from the Kubernetes object name. Must contain 1–256 characters. |
 | `spec.type` | `string` | No | Catalog kind. Defaults to `INTERNAL`; valid values are `INTERNAL` and `EXTERNAL`. |
+| `spec.deletionPolicy` | `string` | No | Remote catalog deletion behavior. Defaults to `Delete`; valid values are `Delete` and `Orphan`. `Orphan` removes the Kubernetes resource without deleting the Polaris catalog. |
 | `spec.externalCatalog` | `object` | Required for `EXTERNAL`; otherwise absent | External catalog protocol, connection properties, and authentication. |
 | `spec.externalCatalog.connectionType` | `string` | No | Remote protocol. Defaults to `ICEBERG_REST`; valid values are `ICEBERG_REST`, `HADOOP`, `HIVE`, and `BIGQUERY`. |
 | `spec.externalCatalog.uri` | `string` | Required for `ICEBERG_REST`, `HADOOP`, and `HIVE` | Remote catalog URI. Hadoop ignores the value but requires a valid `file`, `http`, or `https` URL; BigQuery may omit it. |
@@ -108,17 +109,23 @@ All fields in this status schema are optional.
 
 ## Reconciliation behavior and limits
 
-It adds a finalizer and deletes the remote catalog when the Kubernetes resource is deleted; a remote `NotFound` response is treated as already deleted.
+It adds a finalizer to each catalog resource.
+The default `Delete` policy deletes the remote catalog when the Kubernetes resource is deleted; remote `NotFound` counts as successful cleanup.
+`Orphan` removes the finalizer without contacting Polaris, so the remote catalog remains and must be managed separately.
+For `Delete`, other remote delete errors retain the finalizer and keep the resource in `Terminating`.
+If the referenced `PolarisConnection` is removed before cleanup, deletion remains blocked until the connection is restored or the resource's policy is changed to `Orphan`.
 The catalog type cannot be changed after the remote catalog exists.
 For an external catalog, its connection configuration and authentication Secret reference, revision, or non-secret auth configuration cannot be updated through Polaris; those changes require deleting and recreating the catalog.
 External catalog authentication Secret changes therefore do not rotate credentials in place.
 
 ## Deletion and finalization
 
-The `polaris.apache.org/catalog-cleanup` finalizer keeps this resource until the controller deletes the remote catalog.
+The `polaris.apache.org/catalog-cleanup` finalizer keeps this resource until cleanup completes.
+The default `Delete` policy removes the remote catalog; `Orphan` preserves it.
+Existing resources with no `deletionPolicy` continue to use `Delete`.
 A remote `NotFound` response counts as successful cleanup.
 Other delete errors retain the finalizer and keep the resource in `Terminating`.
-Keep the referenced `PolarisConnection` available until cleanup completes.
+Keep the referenced `PolarisConnection` available until cleanup completes when using `Delete`.
 
 ## Example
 
