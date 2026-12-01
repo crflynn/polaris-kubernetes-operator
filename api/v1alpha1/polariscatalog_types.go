@@ -43,6 +43,11 @@ type PolarisCatalogSpec struct {
 	// externalCatalog configures an external catalog connection. Secret authentication values are read from a Secret.
 	// +optional
 	ExternalCatalog *PolarisExternalCatalogConfig `json:"externalCatalog,omitempty"`
+	// deletionPolicy controls whether Polaris deletes the remote catalog when this resource is deleted.
+	// +kubebuilder:validation:Enum=Orphan;Delete
+	// +kubebuilder:default=Delete
+	// +optional
+	DeletionPolicy PolarisDeletionPolicy `json:"deletionPolicy,omitempty"`
 
 	// properties are Polaris catalog properties. Do not put credentials here.
 	// +kubebuilder:validation:Required
