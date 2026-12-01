@@ -49,6 +49,10 @@ Keep that list synchronized with the selector.
 The selector also requires cluster-scoped `get`/`list` access to Namespace objects; the chart grants only those permissions.
 If `rbac.create=false`, provision equivalent bindings and Namespace permissions yourself.
 
+Leader election is enabled by default.
+To run multiple manager replicas, set `replicaCount` to the desired count; the replicas coordinate through a Lease whose name is unique to the Helm release.
+For example, add `--set replicaCount=2` to the install command above.
+
 `allowedHosts` optionally restricts exact hostnames or `hostname:port` authorities that can receive Polaris credentials.
 It is empty by default, which disables hostname filtering and permits any HTTPS endpoint.
 Configure it to restrict outbound destinations.
