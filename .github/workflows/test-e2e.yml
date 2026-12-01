@@ -30,7 +30,7 @@ jobs:
       - name: Verify Kind installation
         run: mise exec -C . -- kind version
 
-      - name: Run Kind install, schema, and reconciliation E2E
+      - name: Run Kind and live Polaris E2E suite
         run: |
           go mod tidy
           mise exec -C . -- just test-e2e

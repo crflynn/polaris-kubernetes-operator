@@ -1,0 +1,148 @@
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisNamespace
+metadata:
+  name: e2e-fixture
+  namespace: polaris-e2e
+spec:
+  catalogRef: e2e-warehouse
+  namespace:
+    - e2e-fixture
+  ownershipMode: Enforce
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisPrincipal
+metadata:
+  name: e2e-reader
+  namespace: polaris-e2e
+spec:
+  connectionRef: polaris
+  principalName: e2e-reader
+  properties:
+    description: Local E2E test principal
+  credentialsSecretName: e2e-reader-credentials
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisPrincipalRole
+metadata:
+  name: e2e-reader-principal-role
+  namespace: polaris-e2e
+spec:
+  connectionRef: polaris
+  roleName: e2e-reader-principal-role
+  properties:
+    description: Local E2E test principal role
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisPrincipalRoleBinding
+metadata:
+  name: e2e-reader-membership
+  namespace: polaris-e2e
+spec:
+  principalRef: e2e-reader
+  principalRoleRef: e2e-reader-principal-role
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisCatalogRole
+metadata:
+  name: e2e-reader-catalog-role
+  namespace: polaris-e2e
+spec:
+  catalogRef: e2e-warehouse
+  catalogRoleName: e2e-reader-catalog-role
+  properties:
+    description: Local E2E test catalog role
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisCatalogRoleBinding
+metadata:
+  name: e2e-reader-catalog-role-binding
+  namespace: polaris-e2e
+spec:
+  principalRoleRef: e2e-reader-principal-role
+  catalogRoleRef: e2e-reader-catalog-role
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisCatalogRoleGrant
+metadata:
+  name: e2e-reader-catalog-grant
+  namespace: polaris-e2e
+spec:
+  catalogRoleRef: e2e-reader-catalog-role
+  grant:
+    type: catalog
+    privilege: CATALOG_READ_PROPERTIES
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisPolicy
+metadata:
+  name: e2e-compaction
+  namespace: polaris-e2e
+spec:
+  catalogRef: e2e-warehouse
+  namespace:
+    - e2e-fixture
+  policyName: e2e-compaction
+  type: system.data-compaction
+  description: Local E2E test data-compaction policy
+  content: |
+    {
+      "version": "2025-02-03",
+      "enable": true,
+      "config": {
+        "target_file_size_bytes": 134217728,
+        "compaction_strategy": "bin-pack",
+        "max-concurrent-file-group-rewrites": 5
+      }
+    }
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisPolicyBinding
+metadata:
+  name: e2e-compaction-binding
+  namespace: polaris-e2e
+spec:
+  policyRef: e2e-compaction
+  targetType: namespace
+  namespace:
+    - e2e-fixture
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisGenericTable
+metadata:
+  name: e2e-reference-codes
+  namespace: polaris-e2e
+spec:
+  catalogRef: e2e-warehouse
+  namespace:
+    - e2e-fixture
+  tableName: e2e-reference-codes
+  format: csv
+  baseLocation: s3://polaris-e2e/warehouse/e2e-fixture/reference-codes/
+  doc: Generic-table fixture for local E2E testing.
+  ownershipMode: Enforce
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisTable
+metadata:
+  name: e2e-transactions
+  namespace: polaris-e2e
+spec:
+  catalogRef: e2e-warehouse
+  namespace:
+    - e2e-fixture
+  tableName: e2e-transactions
+  metadataLocation: s3://polaris-e2e/warehouse/e2e-fixture/e2e-transactions/metadata/v1.metadata.json
+  ownershipMode: Enforce
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisView
+metadata:
+  name: e2e-summary
+  namespace: polaris-e2e
+spec:
+  catalogRef: e2e-warehouse
+  namespace:
+    - e2e-fixture
+  viewName: e2e-summary
+  metadataLocation: s3://polaris-e2e/warehouse/e2e-fixture/e2e-summary/metadata/v1.metadata.json
+  ownershipMode: Enforce
