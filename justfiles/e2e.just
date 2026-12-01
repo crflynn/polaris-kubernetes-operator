@@ -3,7 +3,7 @@ e2e-cnpg-chart-version := "0.29.2"
 e2e-cnpg-namespace := "cnpg-system"
 e2e-kind-cluster := kind-cluster
 e2e-namespace := "polaris-e2e"
-e2e-polaris-chart-version := "1.9.1"
+e2e-polaris-chart-version := env_var_or_default("E2E_POLARIS_VERSION", "1.9.1")
 e2e-polaris-namespace := "polaris"
 e2e-rustfs-chart-version := "1.0.7"
 e2e-rustfs-namespace := "rustfs-system"
@@ -55,7 +55,9 @@ e2e-database:
 [private]
 e2e-polaris:
     "{{kubectl}}" delete job polaris-bootstrap --namespace "{{e2e-namespace}}" --ignore-not-found=true
-    "{{kubectl}}" apply --namespace "{{e2e-namespace}}" -f test/e2e/config/polaris-bootstrap.yaml
+    sed 's|apache/polaris-admin-tool:[^[:space:]]*|apache/polaris-admin-tool:{{e2e-polaris-chart-version}}|' \
+        test/e2e/config/polaris-bootstrap.yaml | \
+        "{{kubectl}}" apply --namespace "{{e2e-namespace}}" -f -
     "{{kubectl}}" wait --for=condition=Complete job/polaris-bootstrap \
         --namespace "{{e2e-namespace}}" --timeout=5m
     "{{helm}}" upgrade --install polaris polaris/polaris \
@@ -70,6 +72,7 @@ e2e-polaris:
         --set storage.secret.name=polaris-storage \
         --set storage.secret.awsAccessKeyId=AWS_ACCESS_KEY_ID \
         --set storage.secret.awsSecretAccessKey=AWS_SECRET_ACCESS_KEY \
+        --set 'features.ENABLE_CATALOG_FEDERATION=true' \
         --set serviceMonitor.enabled=false \
         --wait --timeout=10m
 

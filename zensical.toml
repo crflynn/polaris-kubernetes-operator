@@ -9,6 +9,7 @@ nav = [
   { "Install" = "install.md" },
   { "Upgrade" = "upgrade.md" },
   { "Changelog" = "changelog.md" },
+  { "Compatibility" = "compatibility.md" },
   { "Examples" = "examples.md" },
   { "Developer guide" = "development.md" },
   { "Custom resources" = [
