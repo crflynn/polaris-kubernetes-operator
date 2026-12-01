@@ -11,8 +11,15 @@ jobs:
   test-e2e:
     permissions:
       contents: read
-    name: E2E tests
+    name: Polaris ${{ matrix.polaris-version }}
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        polaris-version: ["1.8.0", "1.9.1"]
+    env:
+      E2E_POLARIS_VERSION: ${{ matrix.polaris-version }}
     steps:
       - name: Clone the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,3 +50,11 @@ jobs:
         run: |
           go mod tidy
           mise exec -C . -- just test-e2e
+  e2e-status:
+    name: E2E tests
+    needs: [test-e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all Polaris versions
+        run: test "${{ needs.test-e2e.result }}" = "success"

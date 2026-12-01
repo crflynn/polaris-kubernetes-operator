@@ -59,6 +59,7 @@ mise exec -C . -- just test-e2e
 
 The `test-e2e` recipe creates the isolated `polaris-kubernetes-operator-test-e2e` Kind cluster, provisions Apache Polaris with PostgreSQL and RustFS, builds and loads the manager image, smoke-installs the Helm chart, validates examples against installed CRD schemas, and checks manager metrics.
 It reconciles every operator custom resource against the real Polaris server and deletes the cluster on exit.
+Read the [Polaris compatibility matrix](docs/compatibility.md) for tested Polaris versions and API coverage.
 
 ## Documentation
 
@@ -139,6 +140,7 @@ The `stale-exempt` label excludes a pull request from this lifecycle; Renovate a
 Standalone branches inactive for 60 days appear in the workflow run summary.
 The managed branch cleanup action deletes branches inactive for at least 120 days only when they have no open pull request and are not protected.
 Manual workflow dispatch runs in dry-run mode.
+
 
 ## Existing cluster
 

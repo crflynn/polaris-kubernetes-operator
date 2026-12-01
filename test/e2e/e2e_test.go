@@ -25,6 +25,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -111,13 +112,50 @@ var _ = Describe("Manager", Ordered, func() {
 		cmd = exec.Command("kubectl", "rollout", "status", "deployment/"+managerDeploymentName, "-n", namespace, "--timeout=2m")
 		_, err = utils.Run(cmd)
 		Expect(err).NotTo(HaveOccurred(), "Controller manager did not restart with endpoint policy")
-		By("applying the complete Polaris integration fixture")
+		By("applying the Polaris connection")
 		cmd = exec.Command("kubectl", "apply", "-f", "test/e2e/config/polaris-connection.yaml")
 		_, err = utils.Run(cmd)
 		Expect(err).NotTo(HaveOccurred(), "Failed to apply the Polaris connection fixture")
+		By("waiting for the management connection to become Ready")
+		cmd = exec.Command("kubectl", "wait", "--for=condition=Ready", "polarisconnection/polaris",
+			"--namespace", "polaris-e2e", "--timeout=5m")
+		_, err = utils.Run(cmd)
+		Expect(err).NotTo(HaveOccurred(), "Polaris management connection did not become Ready")
+
+		By("applying the internal and external catalog fixtures")
 		cmd = exec.Command("kubectl", "apply", "-f", "test/e2e/config/polaris-catalog.yaml")
 		_, err = utils.Run(cmd)
-		Expect(err).NotTo(HaveOccurred(), "Failed to apply the Polaris catalog fixture")
+		Expect(err).NotTo(HaveOccurred(), "Failed to apply the Polaris catalog fixtures")
+		cmd = exec.Command("kubectl", "wait", "--for=condition=Ready", "polariscatalog/e2e-warehouse",
+			"--namespace", "polaris-e2e", "--timeout=5m")
+		_, err = utils.Run(cmd)
+		Expect(err).NotTo(HaveOccurred(), "Internal Polaris catalog did not become Ready")
+		cmd = exec.Command("kubectl", "wait", "--for=condition=Ready", "polariscatalog/e2e-external",
+			"--namespace", "polaris-e2e", "--timeout=5m")
+		_, err = utils.Run(cmd)
+		Expect(err).NotTo(HaveOccurred(), "External Polaris catalog did not become Ready")
+
+		By("configuring the Catalog Service warehouse URL")
+		cmd = exec.Command("kubectl", "patch", "polarisconnection", "polaris",
+			"--namespace", "polaris-e2e", "--type=merge",
+			"--patch", `{"spec":{"catalogURL":"http://polaris.polaris.svc.cluster.local:8181/api/catalog?warehouse=e2e-warehouse"}}`)
+		_, err = utils.Run(cmd)
+		Expect(err).NotTo(HaveOccurred(), "Failed to configure the Catalog Service URL")
+		cmd = exec.Command("kubectl", "get", "polarisconnection", "polaris",
+			"--namespace", "polaris-e2e", "-o", "jsonpath={.metadata.generation}")
+		generation, err := utils.Run(cmd)
+		Expect(err).NotTo(HaveOccurred(), "Failed to read the PolarisConnection generation")
+		cmd = exec.Command("kubectl", "wait",
+			"--for=jsonpath={.status.observedGeneration}="+strings.TrimSpace(generation),
+			"polarisconnection/polaris", "--namespace", "polaris-e2e", "--timeout=5m")
+		_, err = utils.Run(cmd)
+		Expect(err).NotTo(HaveOccurred(), "PolarisConnection did not observe the Catalog Service URL")
+		cmd = exec.Command("kubectl", "wait", "--for=condition=Ready", "polarisconnection/polaris",
+			"--namespace", "polaris-e2e", "--timeout=5m")
+		_, err = utils.Run(cmd)
+		Expect(err).NotTo(HaveOccurred(), "PolarisConnection did not become Ready with Catalog Service")
+
+		By("applying the remaining Polaris resource fixtures")
 		cmd = exec.Command("kubectl", "apply", "-f", "test/e2e/config/polaris-resources.yaml")
 		_, err = utils.Run(cmd)
 		Expect(err).NotTo(HaveOccurred(), "Failed to apply Polaris resource fixtures")

@@ -17,3 +17,31 @@ spec:
     endpoint: http://rustfs-svc.rustfs-system.svc.cluster.local:9000
     region: us-east-1
     pathStyleAccess: true
+---
+apiVersion: polaris.apache.org/v1alpha1
+kind: PolarisCatalog
+metadata:
+  name: e2e-external
+  namespace: polaris-e2e
+spec:
+  connectionRef: polaris
+  catalogName: e2e-external
+  type: EXTERNAL
+  externalCatalog:
+    uri: http://polaris.polaris.svc.cluster.local:8181/api/catalog/v1
+    remoteCatalogName: e2e-warehouse
+    authentication:
+      type: OAUTH
+      clientCredentials:
+        secretRef:
+          name: polaris-admin
+        tokenURL: http://polaris.polaris.svc.cluster.local:8181/api/catalog/v1/oauth/tokens
+        scopes:
+          - PRINCIPAL_ROLE:ALL
+  properties:
+    default-base-location: s3://polaris-e2e/external/
+  storageConfigInfo:
+    storageType: S3
+    storageName: rustfs
+    allowedLocations:
+      - s3://polaris-e2e/external/

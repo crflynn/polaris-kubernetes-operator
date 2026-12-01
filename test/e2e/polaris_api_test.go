@@ -61,6 +61,11 @@ var polarisResourceQueries = []polarisResourceQuery{
 		contains: []string{"e2e-warehouse"},
 	},
 	{
+		resource: "PolarisCatalog (external ICEBERG_REST)",
+		path:     "/api/management/v1/catalogs/e2e-external",
+		contains: []string{"e2e-external"},
+	},
+	{
 		resource: "PolarisNamespace",
 		path:     "/api/catalog/v1/e2e-warehouse/namespaces/e2e-fixture",
 		contains: []string{"e2e-fixture"},
