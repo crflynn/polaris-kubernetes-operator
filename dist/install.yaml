@@ -629,6 +629,14 @@ spec:
               connectionRef:
                 description: connectionRef names a PolarisConnection in the same namespace.
                 type: string
+              deletionPolicy:
+                default: Delete
+                description: deletionPolicy controls whether Polaris deletes the remote
+                  catalog when this resource is deleted.
+                enum:
+                - Orphan
+                - Delete
+                type: string
               externalCatalog:
                 description: externalCatalog configures an external catalog connection.
                   Secret authentication values are read from a Secret.
