@@ -41,6 +41,7 @@ import (
 
 	polarisv1alpha1 "github.com/apache/polaris-kubernetes-operator/api/v1alpha1"
 	"github.com/apache/polaris-kubernetes-operator/internal/controller"
+	"github.com/apache/polaris-kubernetes-operator/internal/observability"
 	polarisclient "github.com/apache/polaris-kubernetes-operator/internal/polaris"
 )
 
@@ -93,6 +94,18 @@ func main() {
 	flag.Parse()
 
 	ctrl.SetLogger(zap.New(zap.UseFlagOptions(&opts)))
+	tracingShutdown, err := observability.SetupTracing(context.Background())
+	if err != nil {
+		setupLog.Error(err, "Failed to configure OpenTelemetry tracing")
+		os.Exit(1)
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := tracingShutdown(shutdownCtx); err != nil {
+			setupLog.Error(err, "Failed to shut down OpenTelemetry tracing")
+		}
+	}()
 
 	// if the enable-http2 flag is false (the default), http/2 should be disabled
 	// due to its vulnerabilities. More specifically, disabling http/2 will

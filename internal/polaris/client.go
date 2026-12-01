@@ -30,6 +30,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 const (
@@ -111,7 +113,7 @@ func NewHTTPClient(timeout time.Duration, caPEM []byte) (*http.Client, error) {
 		transport.TLSClientConfig = &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}
 	}
 
-	return &http.Client{Transport: transport, Timeout: timeout}, nil
+	return &http.Client{Transport: otelhttp.NewTransport(transport), Timeout: timeout}, nil
 }
 
 // NewClient validates URLs and creates a Polaris API client.

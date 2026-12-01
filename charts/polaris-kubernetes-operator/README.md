@@ -74,6 +74,26 @@ allowedHosts:
 Set `image.repository` and `image.tag` to the published operator image.
 `image.digest` can pin an immutable image digest instead of a tag.
 
+## Observability
+
+The operator exports traces with OTLP over gRPC when `OTEL_EXPORTER_OTLP_ENDPOINT` or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is set.
+Set `tracing.endpoint` to the collector endpoint to enable export; leave it empty to disable tracing.
+The operator instruments outbound Polaris HTTP requests and applies the standard `OTEL_*` exporter environment settings.
+
+```yaml
+tracing:
+  endpoint: otel-collector.observability.svc.cluster.local:4317
+```
+
+The chart exposes controller-runtime and Go process metrics through the existing Prometheus metrics endpoint.
+Set `grafanaDashboard.enabled: true` to install a Grafana sidecar-discoverable ConfigMap with an operator dashboard.
+Grafana must have a Prometheus data source and a dashboard sidecar that watches ConfigMaps labeled `grafana_dashboard: "1"`.
+
+```yaml
+grafanaDashboard:
+  enabled: true
+```
+
 ## CRD lifecycle
 
 Helm installs CRDs from the chart's `crds/` directory before rendering the remaining resources.

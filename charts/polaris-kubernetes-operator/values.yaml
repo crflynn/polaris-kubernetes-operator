@@ -58,6 +58,13 @@ metrics:
     port: 8443
 
 podAnnotations: {}
+
+tracing:
+  # Set the OTLP gRPC endpoint to enable OpenTelemetry trace export.
+  endpoint: ""
+
+grafanaDashboard:
+  enabled: false
 podLabels: {}
 nodeSelector: {}
 tolerations: []

@@ -72,6 +72,12 @@ spec:
               value: {{ join "," .Values.allowedHosts | quote }}
             - name: POLARIS_ALLOW_INSECURE_HTTP
               value: {{ .Values.allowInsecureHTTP | quote }}
+            {{- if .Values.tracing.endpoint }}
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: {{ .Values.tracing.endpoint | quote }}
+            {{- end }}
+            - name: OTEL_SERVICE_NAME
+              value: polaris-kubernetes-operator
           ports:
             - name: health
               containerPort: 8081
