@@ -95,7 +95,18 @@ The ServiceMonitor uses the Prometheus pod's ServiceAccount token file for authe
 
 The default `serviceMonitor.tlsConfig.insecureSkipVerify: true` allows scraping with the operator's generated self-signed metrics certificate.
 This disables certificate validation.
-For production, configure the metrics server with a trusted serving certificate and set `serviceMonitor.tlsConfig` to validate it.
+When using a trusted metrics certificate, set `serviceMonitor.tlsConfig.insecureSkipVerify: false` and configure its CA under `serviceMonitor.tlsConfig.ca`.
+The CA Secret must be in the ServiceMonitor namespace.
+
+```yaml
+serviceMonitor:
+  tlsConfig:
+    insecureSkipVerify: false
+    ca:
+      secret:
+        name: metrics-server-ca
+        key: ca.crt
+```
 
 ```yaml
 serviceMonitor:

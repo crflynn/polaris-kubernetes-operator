@@ -17,7 +17,7 @@ The Prometheus Operator CRD must already be installed.
 The chart does not create a Prometheus scrape job when the ServiceMonitor feature is disabled.
 The ServiceMonitor uses the Prometheus pod's ServiceAccount token file; bind that ServiceAccount to the chart's metrics-reader ClusterRole so it can read `/metrics`.
 The ServiceMonitor is labeled with the chart labels; set `serviceMonitor.additionalLabels` to match your Prometheus resource's `serviceMonitorSelector`.
-The metrics Service is named `<release-name>-metrics` by default; set `metrics.service.port` to change its port.
+The metrics Service name uses the chart fullname with `-metrics` appended; `nameOverride` and `fullnameOverride` can change it.
 
 ```yaml
 serviceMonitor:
@@ -29,7 +29,17 @@ serviceMonitor:
 ```
 
 The default `serviceMonitor.tlsConfig.insecureSkipVerify: true` disables certificate validation to support the generated self-signed metrics certificate.
-For production, provide a trusted metrics serving certificate and configure `serviceMonitor.tlsConfig` with its CA rather than disabling verification.
+For a trusted metrics serving certificate, set `serviceMonitor.tlsConfig.insecureSkipVerify: false` and provide its CA Secret in the ServiceMonitor namespace.
+
+```yaml
+serviceMonitor:
+  tlsConfig:
+    insecureSkipVerify: false
+    ca:
+      secret:
+        name: metrics-server-ca
+        key: ca.crt
+```
 
 The bundled dashboard uses reconciliation rate, reconcile errors, reconcile duration, work-queue depth, process memory, and goroutine count.
 It requires a Prometheus data source that scrapes the operator metrics Service.
