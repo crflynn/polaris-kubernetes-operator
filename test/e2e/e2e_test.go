@@ -349,12 +349,12 @@ var _ = Describe("Manager", Ordered, func() {
 			_, err = utils.Run(cmd)
 			Expect(err).NotTo(HaveOccurred(), "Failed to create the finalizer test catalog")
 			cmd = exec.Command("kubectl", "wait", "--for=condition=Ready",
-				"polariscatalog/polaris-e2e-warehouse", "-n", "polaris-e2e", "--timeout=5m")
+				"polariscatalog/polaris-e2e-delete-check", "-n", "polaris-e2e", "--timeout=5m")
 			_, err = utils.Run(cmd)
 			Expect(err).NotTo(HaveOccurred(), "Finalizer test catalog did not become Ready")
 
 			By("deleting the catalog and waiting for Polaris remote deletion")
-			cmd = exec.Command("kubectl", "delete", "polariscatalog/polaris-e2e-warehouse",
+			cmd = exec.Command("kubectl", "delete", "polariscatalog/polaris-e2e-delete-check",
 				"-n", "polaris-e2e", "--wait=true", "--timeout=5m")
 			_, err = utils.Run(cmd)
 			Expect(err).NotTo(HaveOccurred(), "Catalog finalizer did not complete")
