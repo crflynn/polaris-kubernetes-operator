@@ -1,7 +1,7 @@
 {
   "format-version": 1,
   "view-uuid": "22222222-2222-4222-8222-222222222222",
-  "location": "s3://polaris-acceptance/warehouse/acceptance-fixture/acceptance-summary",
+  "location": "s3://polaris-e2e/warehouse/e2e-fixture/e2e-summary",
   "current-version-id": 1,
   "version-log": [{"version-id": 1, "timestamp-ms": 0}],
   "versions": [
@@ -10,7 +10,7 @@
       "timestamp-ms": 0,
       "schema-id": 0,
       "summary": {},
-      "default-namespace": ["acceptance-fixture"],
+      "default-namespace": ["e2e-fixture"],
       "representations": [{"type": "sql", "sql": "SELECT 1", "dialect": "spark"}]
     }
   ],

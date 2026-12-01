@@ -2,7 +2,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: rustfs-bootstrap
-  namespace: polaris-acceptance
+  namespace: polaris-e2e
 spec:
   backoffLimit: 3
   template:
@@ -18,24 +18,24 @@ spec:
           imagePullPolicy: IfNotPresent
           volumeMounts:
             - name: iceberg-metadata
-              mountPath: /acceptance
+              mountPath: /e2e
               readOnly: true
           command: ["/bin/sh", "-ec"]
           args:
             - |
               if ! aws --endpoint-url http://rustfs-svc.rustfs-system.svc.cluster.local:9000 \
-                --region us-east-1 s3api head-bucket --bucket polaris-acceptance >/dev/null 2>&1; then
+                --region us-east-1 s3api head-bucket --bucket polaris-e2e >/dev/null 2>&1; then
                 aws --endpoint-url http://rustfs-svc.rustfs-system.svc.cluster.local:9000 \
-                  --region us-east-1 s3api create-bucket --bucket polaris-acceptance
+                  --region us-east-1 s3api create-bucket --bucket polaris-e2e
               fi
               aws --endpoint-url http://rustfs-svc.rustfs-system.svc.cluster.local:9000 \
-                --region us-east-1 s3api put-object --bucket polaris-acceptance \
-                --key warehouse/acceptance-fixture/acceptance-transactions/metadata/v1.metadata.json \
-                --body /acceptance/iceberg-table-metadata.json
+                --region us-east-1 s3api put-object --bucket polaris-e2e \
+                --key warehouse/e2e-fixture/e2e-transactions/metadata/v1.metadata.json \
+                --body /e2e/iceberg-table-metadata.json
               aws --endpoint-url http://rustfs-svc.rustfs-system.svc.cluster.local:9000 \
-                --region us-east-1 s3api put-object --bucket polaris-acceptance \
-                --key warehouse/acceptance-fixture/acceptance-summary/metadata/v1.metadata.json \
-                --body /acceptance/iceberg-view-metadata.json
+                --region us-east-1 s3api put-object --bucket polaris-e2e \
+                --key warehouse/e2e-fixture/e2e-summary/metadata/v1.metadata.json \
+                --body /e2e/iceberg-view-metadata.json
           env:
             - name: AWS_ACCESS_KEY_ID
               valueFrom:

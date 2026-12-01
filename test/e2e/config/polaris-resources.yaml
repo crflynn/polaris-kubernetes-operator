@@ -1,73 +1,73 @@
 apiVersion: polaris.apache.org/v1alpha1
 kind: PolarisNamespace
 metadata:
-  name: acceptance-fixture
-  namespace: polaris-acceptance
+  name: e2e-fixture
+  namespace: polaris-e2e
 spec:
-  catalogRef: acceptance-warehouse
+  catalogRef: e2e-warehouse
   namespace:
-    - acceptance-fixture
+    - e2e-fixture
   ownershipMode: Enforce
 ---
 apiVersion: polaris.apache.org/v1alpha1
 kind: PolarisPrincipal
 metadata:
-  name: acceptance-reader
-  namespace: polaris-acceptance
+  name: e2e-reader
+  namespace: polaris-e2e
 spec:
   connectionRef: polaris
-  principalName: acceptance-reader
+  principalName: e2e-reader
   properties:
-    description: Local acceptance-test principal
-  credentialsSecretName: acceptance-reader-credentials
+    description: Local E2E test principal
+  credentialsSecretName: e2e-reader-credentials
 ---
 apiVersion: polaris.apache.org/v1alpha1
 kind: PolarisPrincipalRole
 metadata:
-  name: acceptance-reader-principal-role
-  namespace: polaris-acceptance
+  name: e2e-reader-principal-role
+  namespace: polaris-e2e
 spec:
   connectionRef: polaris
-  roleName: acceptance-reader-principal-role
+  roleName: e2e-reader-principal-role
   properties:
-    description: Local acceptance-test principal role
+    description: Local E2E test principal role
 ---
 apiVersion: polaris.apache.org/v1alpha1
 kind: PolarisPrincipalRoleBinding
 metadata:
-  name: acceptance-reader-membership
-  namespace: polaris-acceptance
+  name: e2e-reader-membership
+  namespace: polaris-e2e
 spec:
-  principalRef: acceptance-reader
-  principalRoleRef: acceptance-reader-principal-role
+  principalRef: e2e-reader
+  principalRoleRef: e2e-reader-principal-role
 ---
 apiVersion: polaris.apache.org/v1alpha1
 kind: PolarisCatalogRole
 metadata:
-  name: acceptance-reader-catalog-role
-  namespace: polaris-acceptance
+  name: e2e-reader-catalog-role
+  namespace: polaris-e2e
 spec:
-  catalogRef: acceptance-warehouse
-  catalogRoleName: acceptance-reader-catalog-role
+  catalogRef: e2e-warehouse
+  catalogRoleName: e2e-reader-catalog-role
   properties:
-    description: Local acceptance-test catalog role
+    description: Local E2E test catalog role
 ---
 apiVersion: polaris.apache.org/v1alpha1
 kind: PolarisCatalogRoleBinding
 metadata:
-  name: acceptance-reader-catalog-role-binding
-  namespace: polaris-acceptance
+  name: e2e-reader-catalog-role-binding
+  namespace: polaris-e2e
 spec:
-  principalRoleRef: acceptance-reader-principal-role
-  catalogRoleRef: acceptance-reader-catalog-role
+  principalRoleRef: e2e-reader-principal-role
+  catalogRoleRef: e2e-reader-catalog-role
 ---
 apiVersion: polaris.apache.org/v1alpha1
 kind: PolarisCatalogRoleGrant
 metadata:
-  name: acceptance-reader-catalog-grant
-  namespace: polaris-acceptance
+  name: e2e-reader-catalog-grant
+  namespace: polaris-e2e
 spec:
-  catalogRoleRef: acceptance-reader-catalog-role
+  catalogRoleRef: e2e-reader-catalog-role
   grant:
     type: catalog
     privilege: CATALOG_READ_PROPERTIES
@@ -75,15 +75,15 @@ spec:
 apiVersion: polaris.apache.org/v1alpha1
 kind: PolarisPolicy
 metadata:
-  name: acceptance-compaction
-  namespace: polaris-acceptance
+  name: e2e-compaction
+  namespace: polaris-e2e
 spec:
-  catalogRef: acceptance-warehouse
+  catalogRef: e2e-warehouse
   namespace:
-    - acceptance-fixture
-  policyName: acceptance-compaction
+    - e2e-fixture
+  policyName: e2e-compaction
   type: system.data-compaction
-  description: Local acceptance-test data-compaction policy
+  description: Local E2E test data-compaction policy
   content: |
     {
       "version": "2025-02-03",
@@ -98,51 +98,51 @@ spec:
 apiVersion: polaris.apache.org/v1alpha1
 kind: PolarisPolicyBinding
 metadata:
-  name: acceptance-compaction-binding
-  namespace: polaris-acceptance
+  name: e2e-compaction-binding
+  namespace: polaris-e2e
 spec:
-  policyRef: acceptance-compaction
+  policyRef: e2e-compaction
   targetType: namespace
   namespace:
-    - acceptance-fixture
+    - e2e-fixture
 ---
 apiVersion: polaris.apache.org/v1alpha1
 kind: PolarisGenericTable
 metadata:
-  name: acceptance-reference-codes
-  namespace: polaris-acceptance
+  name: e2e-reference-codes
+  namespace: polaris-e2e
 spec:
-  catalogRef: acceptance-warehouse
+  catalogRef: e2e-warehouse
   namespace:
-    - acceptance-fixture
-  tableName: acceptance-reference-codes
+    - e2e-fixture
+  tableName: e2e-reference-codes
   format: csv
-  baseLocation: s3://polaris-acceptance/warehouse/acceptance-fixture/reference-codes/
-  doc: Generic-table fixture for local acceptance testing.
+  baseLocation: s3://polaris-e2e/warehouse/e2e-fixture/reference-codes/
+  doc: Generic-table fixture for local E2E testing.
   ownershipMode: Enforce
 ---
 apiVersion: polaris.apache.org/v1alpha1
 kind: PolarisTable
 metadata:
-  name: acceptance-transactions
-  namespace: polaris-acceptance
+  name: e2e-transactions
+  namespace: polaris-e2e
 spec:
-  catalogRef: acceptance-warehouse
+  catalogRef: e2e-warehouse
   namespace:
-    - acceptance-fixture
-  tableName: acceptance-transactions
-  metadataLocation: s3://polaris-acceptance/warehouse/acceptance-fixture/acceptance-transactions/metadata/v1.metadata.json
+    - e2e-fixture
+  tableName: e2e-transactions
+  metadataLocation: s3://polaris-e2e/warehouse/e2e-fixture/e2e-transactions/metadata/v1.metadata.json
   ownershipMode: Enforce
 ---
 apiVersion: polaris.apache.org/v1alpha1
 kind: PolarisView
 metadata:
-  name: acceptance-summary
-  namespace: polaris-acceptance
+  name: e2e-summary
+  namespace: polaris-e2e
 spec:
-  catalogRef: acceptance-warehouse
+  catalogRef: e2e-warehouse
   namespace:
-    - acceptance-fixture
-  viewName: acceptance-summary
-  metadataLocation: s3://polaris-acceptance/warehouse/acceptance-fixture/acceptance-summary/metadata/v1.metadata.json
+    - e2e-fixture
+  viewName: e2e-summary
+  metadataLocation: s3://polaris-e2e/warehouse/e2e-fixture/e2e-summary/metadata/v1.metadata.json
   ownershipMode: Enforce

@@ -122,7 +122,7 @@ var _ = Describe("Manager", Ordered, func() {
 		_, err = utils.Run(cmd)
 		Expect(err).NotTo(HaveOccurred(), "Failed to apply Polaris resource fixtures")
 		By("waiting for every Polaris custom resource")
-		cmd = exec.Command("kubectl", "wait", "--for=condition=Ready", "--namespace", "polaris-acceptance",
+		cmd = exec.Command("kubectl", "wait", "--for=condition=Ready", "--namespace", "polaris-e2e",
 			"--timeout=5m", "-f", "test/e2e/config/polaris-resources.yaml")
 		_, err = utils.Run(cmd)
 		Expect(err).NotTo(HaveOccurred(), "Polaris resources did not become Ready")
@@ -317,26 +317,26 @@ var _ = Describe("Manager", Ordered, func() {
 		It("reconciles resources against the real Polaris server", func() {
 			By("waiting for the Polaris connection check to succeed")
 			cmd := exec.Command("kubectl", "wait", "--for=condition=Ready",
-				"polarisconnection/polaris", "-n", "polaris-acceptance", "--timeout=5m")
+				"polarisconnection/polaris", "-n", "polaris-e2e", "--timeout=5m")
 			_, err := utils.Run(cmd)
 			Expect(err).NotTo(HaveOccurred(), "PolarisConnection did not become Ready")
 
 			By("checking the real Polaris server's discovered catalog capability")
-			cmd = exec.Command("kubectl", "get", "polarisconnection", "polaris", "-n", "polaris-acceptance",
+			cmd = exec.Command("kubectl", "get", "polarisconnection", "polaris", "-n", "polaris-e2e",
 				"-o", "jsonpath={.status.capabilities[0]}")
 			output, err := utils.Run(cmd)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(output).To(ContainSubstring("namespaces"))
 
 			By("waiting for all Polaris resource fixtures to reconcile")
-			cmd = exec.Command("kubectl", "wait", "--for=condition=Ready", "--namespace", "polaris-acceptance",
+			cmd = exec.Command("kubectl", "wait", "--for=condition=Ready", "--namespace", "polaris-e2e",
 				"--timeout=5m", "-f", "test/e2e/config/polaris-resources.yaml")
 			_, err = utils.Run(cmd)
 			Expect(err).NotTo(HaveOccurred(), "Polaris resource fixtures did not become Ready")
 
 			By("checking the catalog entity version from Polaris")
-			cmd = exec.Command("kubectl", "get", "polariscatalog", "acceptance-warehouse",
-				"-n", "polaris-acceptance", "-o", "jsonpath={.status.entityVersion}")
+			cmd = exec.Command("kubectl", "get", "polariscatalog", "e2e-warehouse",
+				"-n", "polaris-e2e", "-o", "jsonpath={.status.entityVersion}")
 			output, err = utils.Run(cmd)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(output).NotTo(BeEmpty())
@@ -349,13 +349,13 @@ var _ = Describe("Manager", Ordered, func() {
 			_, err = utils.Run(cmd)
 			Expect(err).NotTo(HaveOccurred(), "Failed to create the finalizer test catalog")
 			cmd = exec.Command("kubectl", "wait", "--for=condition=Ready",
-				"polariscatalog/polaris-e2e-warehouse", "-n", "polaris-acceptance", "--timeout=5m")
+				"polariscatalog/polaris-e2e-warehouse", "-n", "polaris-e2e", "--timeout=5m")
 			_, err = utils.Run(cmd)
 			Expect(err).NotTo(HaveOccurred(), "Finalizer test catalog did not become Ready")
 
 			By("deleting the catalog and waiting for Polaris remote deletion")
 			cmd = exec.Command("kubectl", "delete", "polariscatalog/polaris-e2e-warehouse",
-				"-n", "polaris-acceptance", "--wait=true", "--timeout=5m")
+				"-n", "polaris-e2e", "--wait=true", "--timeout=5m")
 			_, err = utils.Run(cmd)
 			Expect(err).NotTo(HaveOccurred(), "Catalog finalizer did not complete")
 		})

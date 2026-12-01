@@ -53,75 +53,75 @@ var polarisResourceQueries = []polarisResourceQuery{
 	{
 		resource: "PolarisConnection",
 		path:     "/api/management/v1/catalogs",
-		contains: []string{"acceptance-warehouse"},
+		contains: []string{"e2e-warehouse"},
 	},
 	{
 		resource: "PolarisCatalog",
-		path:     "/api/management/v1/catalogs/acceptance-warehouse",
-		contains: []string{"acceptance-warehouse"},
+		path:     "/api/management/v1/catalogs/e2e-warehouse",
+		contains: []string{"e2e-warehouse"},
 	},
 	{
 		resource: "PolarisNamespace",
-		path:     "/api/catalog/v1/acceptance-warehouse/namespaces/acceptance-fixture",
-		contains: []string{"acceptance-fixture"},
+		path:     "/api/catalog/v1/e2e-warehouse/namespaces/e2e-fixture",
+		contains: []string{"e2e-fixture"},
 	},
 	{
 		resource: "PolarisPrincipal",
-		path:     "/api/management/v1/principals/acceptance-reader",
-		contains: []string{"acceptance-reader"},
+		path:     "/api/management/v1/principals/e2e-reader",
+		contains: []string{"e2e-reader"},
 	},
 	{
 		resource: "PolarisPrincipalRole",
-		path:     "/api/management/v1/principal-roles/acceptance-reader-principal-role",
-		contains: []string{"acceptance-reader-principal-role"},
+		path:     "/api/management/v1/principal-roles/e2e-reader-principal-role",
+		contains: []string{"e2e-reader-principal-role"},
 	},
 	{
 		resource: "PolarisPrincipalRoleBinding",
-		path:     "/api/management/v1/principals/acceptance-reader/principal-roles",
-		contains: []string{"acceptance-reader-principal-role"},
+		path:     "/api/management/v1/principals/e2e-reader/principal-roles",
+		contains: []string{"e2e-reader-principal-role"},
 	},
 	{
 		resource: "PolarisCatalogRole",
-		path:     "/api/management/v1/catalogs/acceptance-warehouse/catalog-roles/acceptance-reader-catalog-role",
-		contains: []string{"acceptance-reader-catalog-role"},
+		path:     "/api/management/v1/catalogs/e2e-warehouse/catalog-roles/e2e-reader-catalog-role",
+		contains: []string{"e2e-reader-catalog-role"},
 	},
 	{
 		resource: "PolarisCatalogRoleBinding",
-		path:     "/api/management/v1/principal-roles/acceptance-reader-principal-role/catalog-roles/acceptance-warehouse",
-		contains: []string{"acceptance-reader-catalog-role"},
+		path:     "/api/management/v1/principal-roles/e2e-reader-principal-role/catalog-roles/e2e-warehouse",
+		contains: []string{"e2e-reader-catalog-role"},
 	},
 	{
 		resource: "PolarisCatalogRoleGrant",
-		path:     "/api/management/v1/catalogs/acceptance-warehouse/catalog-roles/acceptance-reader-catalog-role/grants",
+		path:     "/api/management/v1/catalogs/e2e-warehouse/catalog-roles/e2e-reader-catalog-role/grants",
 		contains: []string{"CATALOG_READ_PROPERTIES"},
 	},
 	{
 		resource: "PolarisPolicy",
-		path: "/api/catalog/polaris/v1/acceptance-warehouse/namespaces/" +
-			"acceptance-fixture/policies/acceptance-compaction",
-		contains: []string{"acceptance-compaction"},
+		path: "/api/catalog/polaris/v1/e2e-warehouse/namespaces/" +
+			"e2e-fixture/policies/e2e-compaction",
+		contains: []string{"e2e-compaction"},
 	},
 	{
 		resource: "PolarisPolicyBinding",
-		path:     "/api/catalog/polaris/v1/acceptance-warehouse/applicable-policies",
-		query:    url.Values{"namespace": {"acceptance-fixture"}}.Encode(),
-		contains: []string{"acceptance-compaction"},
+		path:     "/api/catalog/polaris/v1/e2e-warehouse/applicable-policies",
+		query:    url.Values{"namespace": {"e2e-fixture"}}.Encode(),
+		contains: []string{"e2e-compaction"},
 	},
 	{
 		resource: "PolarisGenericTable",
-		path: "/api/catalog/polaris/v1/acceptance-warehouse/namespaces/" +
-			"acceptance-fixture/generic-tables/acceptance-reference-codes",
-		contains: []string{"acceptance-reference-codes"},
+		path: "/api/catalog/polaris/v1/e2e-warehouse/namespaces/" +
+			"e2e-fixture/generic-tables/e2e-reference-codes",
+		contains: []string{"e2e-reference-codes"},
 	},
 	{
 		resource:          "PolarisTable",
-		path:              "/api/catalog/v1/acceptance-warehouse/namespaces/acceptance-fixture/tables/acceptance-transactions",
-		containsSubstring: []string{"s3://polaris-acceptance/warehouse/acceptance-fixture/acceptance-transactions"},
+		path:              "/api/catalog/v1/e2e-warehouse/namespaces/e2e-fixture/tables/e2e-transactions",
+		containsSubstring: []string{"s3://polaris-e2e/warehouse/e2e-fixture/e2e-transactions"},
 	},
 	{
 		resource:          "PolarisView",
-		path:              "/api/catalog/v1/acceptance-warehouse/namespaces/acceptance-fixture/views/acceptance-summary",
-		containsSubstring: []string{"s3://polaris-acceptance/warehouse/acceptance-fixture/acceptance-summary"},
+		path:              "/api/catalog/v1/e2e-warehouse/namespaces/e2e-fixture/views/e2e-summary",
+		containsSubstring: []string{"s3://polaris-e2e/warehouse/e2e-fixture/e2e-summary"},
 	},
 }
 
@@ -202,7 +202,7 @@ func verifyPolarisResourcesFromAPI() error {
 }
 
 func polarisAdminSecretValue(key string) (string, error) {
-	command := exec.Command("kubectl", "get", "secret", "polaris-admin", "--namespace", "polaris-acceptance",
+	command := exec.Command("kubectl", "get", "secret", "polaris-admin", "--namespace", "polaris-e2e",
 		"-o", "jsonpath={.data."+key+"}")
 	encoded, err := command.Output()
 	if err != nil {

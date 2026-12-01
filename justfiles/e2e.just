@@ -2,7 +2,7 @@
 e2e-cnpg-chart-version := "0.29.2"
 e2e-cnpg-namespace := "cnpg-system"
 e2e-kind-cluster := kind-cluster
-e2e-namespace := "polaris-acceptance"
+e2e-namespace := "polaris-e2e"
 e2e-polaris-chart-version := "1.9.1"
 e2e-polaris-namespace := "polaris"
 e2e-rustfs-chart-version := "1.0.7"

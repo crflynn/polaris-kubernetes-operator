@@ -88,4 +88,4 @@ spec:
 ## Examples
 
 - [Generic Table resource](https://github.com/crflynn/polaris-kubernetes-operator/blob/main/examples/data-plane/generic-table.yaml)
-- [Acceptance connection enabling the beta API](https://github.com/crflynn/polaris-kubernetes-operator/blob/main/test/e2e/config/polaris-connection.yaml)
+- [E2E connection enabling the beta API](https://github.com/crflynn/polaris-kubernetes-operator/blob/main/test/e2e/config/polaris-connection.yaml)
