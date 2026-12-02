@@ -4,6 +4,51 @@ The operator exposes Prometheus metrics and can export OpenTelemetry traces.
 The Helm chart can also install a Grafana dashboard ConfigMap.
 These features use existing Prometheus and OpenTelemetry infrastructure; the chart does not install a collector, Prometheus, or Grafana.
 
+## Local LGTM stack
+
+The local stack creates a dedicated Kind cluster with the E2E Polaris services, the operator, Grafana LGTM, and Grafana Alloy for operator pod logs.
+The LGTM image includes an OpenTelemetry Collector that scrapes the operator's authenticated HTTPS metrics endpoint and receives its OTLP traces.
+Alloy collects only the operator manager container logs through the Kubernetes API and forwards them to LGTM's Loki.
+
+Start the stack with:
+
+```sh
+mise exec -C . -- just observability-up
+```
+
+The command builds and deploys the operator from the current checkout, creates the local Polaris test services, and populates them with the E2E resource fixtures.
+It uses the dedicated `polaris-kubernetes-operator-observability` Kind cluster by default and sets it as the current `kubectl` context.
+Set `OBSERVABILITY_KIND_CLUSTER` to use a different dedicated cluster name.
+
+In a separate terminal, start a loopback-only Grafana port-forward:
+
+```sh
+mise exec -C . -- just observability-grafana
+```
+
+Open [http://localhost:3000](http://localhost:3000) and select the `Polaris` folder.
+Use Grafana Explore with the Loki and Tempo data sources to inspect operator logs and traces.
+The stack pins `grafana/otel-lgtm:0.41.2` and `grafana/alloy:v1.22.0`.
+
+To iterate on the operator dashboard, edit `charts/polaris-kubernetes-operator/dashboards/operator.json`, then refresh the Helm release:
+
+```sh
+mise exec -C . -- helm upgrade polaris-operator ./charts/polaris-kubernetes-operator \
+  --namespace polaris-system --reuse-values
+```
+
+The LGTM Grafana file provider watches the mounted chart dashboard ConfigMap and reloads changes.
+The metrics endpoint uses a self-signed certificate in this isolated development cluster.
+Grafana is not exposed outside the cluster; the port-forward binds to `127.0.0.1`.
+
+Delete the dedicated cluster and its ephemeral telemetry data with:
+
+```sh
+mise exec -C . -- just observability-down
+```
+
+This command deletes the cluster named by `OBSERVABILITY_KIND_CLUSTER`.
+
 ## Metrics
 
 The chart enables the metrics endpoint by default with `metrics.enabled: true`.

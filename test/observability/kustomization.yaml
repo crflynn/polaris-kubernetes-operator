@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: polaris-system
+
+configMapGenerator:
+  - name: lgtm-otelcol-extra
+    files:
+      - otelcol.yaml
+  - name: lgtm-dashboard-provider
+    files:
+      - grafana-dashboards.yaml
+  - name: alloy
+    files:
+      - config.alloy
+
+resources:
+  - lgtm.yaml
+  - alloy.yaml

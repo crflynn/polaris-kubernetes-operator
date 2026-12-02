@@ -1,0 +1,153 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: lgtm
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: lgtm-polaris-metrics-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: polaris-operator-metrics-reader
+subjects:
+  - kind: ServiceAccount
+    name: lgtm
+    namespace: polaris-system
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lgtm
+  labels:
+    app.kubernetes.io/name: lgtm
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: lgtm
+  ports:
+    - name: grafana
+      port: 3000
+      targetPort: 3000
+    - name: loki
+      port: 3100
+      targetPort: 3100
+    - name: tempo
+      port: 3200
+      targetPort: 3200
+    - name: otlp-grpc
+      port: 4317
+      targetPort: 4317
+    - name: otlp-http
+      port: 4318
+      targetPort: 4318
+    - name: prometheus
+      port: 9090
+      targetPort: 9090
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lgtm
+  labels:
+    app.kubernetes.io/name: lgtm
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lgtm
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: lgtm
+    spec:
+      serviceAccountName: lgtm
+      containers:
+        - name: lgtm
+          image: grafana/otel-lgtm:0.41.2
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: OTELCOL_EXTRA_ARGS
+              value: --config=file:/etc/otelcol-extra/otelcol.yaml
+          ports:
+            - name: grafana
+              containerPort: 3000
+            - name: loki
+              containerPort: 3100
+            - name: tempo
+              containerPort: 3200
+            - name: otlp-grpc
+              containerPort: 4317
+            - name: otlp-http
+              containerPort: 4318
+            - name: prometheus
+              containerPort: 9090
+          readinessProbe:
+            exec:
+              command: [cat, /tmp/ready]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          volumeMounts:
+            - name: tempo-data
+              mountPath: /data/tempo
+            - name: grafana-data
+              mountPath: /data/grafana
+            - name: loki-data
+              mountPath: /data/loki
+            - name: loki-wal
+              mountPath: /data/loki/wal
+            - name: loki-storage
+              mountPath: /loki
+            - name: prometheus-data
+              mountPath: /data/prometheus
+            - name: pyroscope-data
+              mountPath: /data/pyroscope
+            - name: otelcol-config
+              mountPath: /etc/otelcol-extra
+              readOnly: true
+            - name: dashboard-provider
+              mountPath: /otel-lgtm/grafana/conf/provisioning/dashboards/polaris.yaml
+              subPath: grafana-dashboards.yaml
+              readOnly: true
+            - name: operator-dashboard
+              mountPath: /otel-lgtm/polaris-dashboard
+              readOnly: true
+      volumes:
+        - name: tempo-data
+          emptyDir: {}
+        - name: grafana-data
+          emptyDir: {}
+        - name: loki-data
+          emptyDir: {}
+        - name: loki-wal
+          emptyDir:
+            medium: Memory
+            sizeLimit: 128Mi
+        - name: loki-storage
+          emptyDir:
+            medium: Memory
+            sizeLimit: 256Mi
+        - name: prometheus-data
+          emptyDir: {}
+        - name: pyroscope-data
+          emptyDir: {}
+        - name: otelcol-config
+          configMap:
+            name: lgtm-otelcol-extra
+        - name: dashboard-provider
+          configMap:
+            name: lgtm-dashboard-provider
+        - name: operator-dashboard
+          configMap:
+            name: polaris-operator-grafana-dashboard
+            items:
+              - key: polaris-kubernetes-operator.json
+                path: operator.json
