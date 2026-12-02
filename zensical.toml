@@ -1,5 +1,6 @@
 [project]
 site_url = "https://crflynn.github.io/polaris-kubernetes-operator/"
+repo_url = "https://github.com/crflynn/polaris-kubernetes-operator"
 site_name = "Apache Polaris Kubernetes Operator"
 site_description = "User documentation for installing and configuring the Apache Polaris Kubernetes Operator."
 docs_dir = "docs"
