@@ -152,7 +152,7 @@ func (r *PolarisPolicyBindingReconciler) Reconcile(ctx context.Context, req ctrl
 		Type: readyConditionType, Status: metav1.ConditionTrue, ObservedGeneration: binding.Generation,
 		LastTransitionTime: now, Reason: "PolicyAttached", Message: "Polaris policy is attached to the target",
 	})
-	if err := r.Status().Update(ctx, binding); err != nil {
+	if err := patchStatus(ctx, r.Client, binding); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{}, nil
@@ -196,7 +196,7 @@ func (r *PolarisPolicyBindingReconciler) initializePolicyBinding(
 	binding.Status.ObservedTargetType = binding.Spec.TargetType
 	binding.Status.ObservedTargetNamespace = append([]string(nil), binding.Spec.Namespace...)
 	binding.Status.ObservedTargetName = binding.Spec.TargetName
-	if err := r.Status().Update(ctx, binding); err != nil {
+	if err := patchStatus(ctx, r.Client, binding); err != nil {
 		return ctrl.Result{}, true, err
 	}
 	return ctrl.Result{RequeueAfter: time.Second}, true, nil
@@ -278,7 +278,7 @@ func (r *PolarisPolicyBindingReconciler) policyBindingFailure(ctx context.Contex
 		Type: readyConditionType, Status: metav1.ConditionFalse, ObservedGeneration: binding.Generation,
 		LastTransitionTime: metav1.Now(), Reason: reason, Message: cause.Error(),
 	})
-	if err := r.Status().Update(ctx, binding); err != nil {
+	if err := patchStatus(ctx, r.Client, binding); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: polarisPolicyBindingRequeueAfter}, nil
@@ -287,7 +287,7 @@ func (r *PolarisPolicyBindingReconciler) policyBindingFailure(ctx context.Contex
 // SetupWithManager watches the referenced policy so bindings wait for policy readiness and deletion.
 func (r *PolarisPolicyBindingReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&polarisv1alpha1.PolarisPolicyBinding{}).
+		For(&polarisv1alpha1.PolarisPolicyBinding{}, primaryResourceFilter()).
 		Watches(&polarisv1alpha1.PolarisPolicy{}, handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, object client.Object) []reconcile.Request {
 			bindings := &polarisv1alpha1.PolarisPolicyBindingList{}
 			if err := r.List(ctx, bindings, client.InNamespace(object.GetNamespace())); err != nil {

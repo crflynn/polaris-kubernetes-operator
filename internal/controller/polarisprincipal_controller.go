@@ -130,7 +130,7 @@ func (r *PolarisPrincipalReconciler) Reconcile(ctx context.Context, req ctrl.Req
 		Type: principalCredentialsConditionType, Status: metav1.ConditionTrue, ObservedGeneration: principal.Generation,
 		LastTransitionTime: now, Reason: "CredentialsAvailable", Message: "Generated credentials are stored in the referenced Secret",
 	})
-	if err := r.Status().Update(ctx, principal); err != nil {
+	if err := patchStatus(ctx, r.Client, principal); err != nil {
 		return ctrl.Result{}, err
 	}
 	logger.Info("Reconciled Polaris principal", "name", principal.Name)
@@ -176,7 +176,7 @@ func (r *PolarisPrincipalReconciler) reconcilePrincipalRemote(
 		}
 		if *requested > principal.Status.LastCredentialRotationRequestID {
 			principal.Status.LastCredentialRotationRequestID = *requested
-			if err := r.Status().Update(ctx, principal); err != nil {
+			if err := patchStatus(ctx, r.Client, principal); err != nil {
 				return polarisclient.Principal{}, ctrl.Result{}, true, err
 			}
 			rotated, rotateErr := apiClient.RotatePrincipal(ctx, principal.Spec.PrincipalName)
@@ -247,7 +247,7 @@ func (r *PolarisPrincipalReconciler) reconcilePrincipalSecretTemplate(ctx contex
 
 	principal.Status.CredentialsSecretTemplateManagedLabelKeys = labelKeys
 	principal.Status.CredentialsSecretTemplateManagedAnnotationKeys = annotationKeys
-	if err := r.Status().Update(ctx, principal); err != nil {
+	if err := patchStatus(ctx, r.Client, principal); err != nil {
 		return fmt.Errorf("record credentials Secret template metadata: %w", err)
 	}
 	return nil
@@ -297,7 +297,7 @@ func (r *PolarisPrincipalReconciler) principalReadyFailure(ctx context.Context, 
 		Type: readyConditionType, Status: metav1.ConditionFalse, ObservedGeneration: principal.Generation,
 		LastTransitionTime: metav1.Now(), Reason: reason, Message: cause.Error(),
 	})
-	if err := r.Status().Update(ctx, principal); err != nil {
+	if err := patchStatus(ctx, r.Client, principal); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
@@ -325,7 +325,7 @@ func (r *PolarisPrincipalReconciler) principalFailure(ctx context.Context, princ
 		Type: principalCredentialsConditionType, Status: metav1.ConditionFalse, ObservedGeneration: principal.Generation,
 		LastTransitionTime: now, Reason: reason, Message: message,
 	})
-	if err := r.Status().Update(ctx, principal); err != nil {
+	if err := patchStatus(ctx, r.Client, principal); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
@@ -334,7 +334,7 @@ func (r *PolarisPrincipalReconciler) principalFailure(ctx context.Context, princ
 // SetupWithManager sets up the controller with the Manager.
 func (r *PolarisPrincipalReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&polarisv1alpha1.PolarisPrincipal{}).
+		For(&polarisv1alpha1.PolarisPrincipal{}, primaryResourceFilter()).
 		Owns(&corev1.Secret{}).
 		Named("polarisprincipal").
 		Complete(r)

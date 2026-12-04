@@ -263,6 +263,15 @@ func main() {
 		setupLog.Error(err, "Failed to start manager")
 		os.Exit(1)
 	}
+	resourceMetrics, err := observability.NewResourceMetrics(mgr.GetClient(), setupLog.WithName("resource-metrics"))
+	if err != nil {
+		setupLog.Error(err, "Failed to configure resource metrics")
+		os.Exit(1)
+	}
+	if err := mgr.Add(resourceMetrics); err != nil {
+		setupLog.Error(err, "Failed to add resource metrics")
+		os.Exit(1)
+	}
 
 	if err := (&controller.PolarisConnectionReconciler{
 		Client:         mgr.GetClient(),

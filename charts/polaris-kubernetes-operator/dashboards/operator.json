@@ -4,7 +4,7 @@
   "tags": ["polaris", "kubernetes", "operator"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 6,
   "refresh": "30s",
   "time": { "from": "now-6h", "to": "now" },
   "templating": {
@@ -28,6 +28,10 @@
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "targets": [{ "expr": "sum by (controller) (rate(controller_runtime_reconcile_total[5m]))", "legendFormat": "{{controller}}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": { "unit": "suffix: reconciles/s" },
+        "overrides": []
+      },
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 }
     },
     {
@@ -36,6 +40,10 @@
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "targets": [{ "expr": "sum by (controller) (rate(controller_runtime_reconcile_errors_total[5m]))", "legendFormat": "{{controller}}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": { "unit": "suffix: errors/s" },
+        "overrides": []
+      },
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 }
     },
     {
@@ -44,6 +52,10 @@
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "targets": [{ "expr": "histogram_quantile(0.95, sum by (le, controller) (rate(controller_runtime_reconcile_time_seconds_bucket[5m])))", "legendFormat": "{{controller}}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": { "unit": "s" },
+        "overrides": []
+      },
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 }
     },
     {
@@ -52,6 +64,10 @@
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "targets": [{ "expr": "sum by (name) (workqueue_depth)", "legendFormat": "{{name}}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": { "unit": "suffix: items" },
+        "overrides": []
+      },
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 }
     },
     {
@@ -60,6 +76,10 @@
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "targets": [{ "expr": "process_resident_memory_bytes", "legendFormat": "{{pod}}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": { "unit": "bytes" },
+        "overrides": []
+      },
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 }
     },
     {
@@ -68,7 +88,84 @@
       "type": "timeseries",
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "targets": [{ "expr": "go_goroutines", "legendFormat": "{{pod}}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": { "unit": "suffix: goroutines" },
+        "overrides": []
+      },
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 }
+    },
+    {
+      "id": 7,
+      "title": "Managed resources by kind",
+      "description": "Current count of Polaris custom resources visible to the operator.",
+      "type": "table",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [{
+        "expr": "sum by (resource_kind) (polaris_operator_managed_resources)",
+        "legendFormat": "{{resource_kind}}",
+        "format": "table",
+        "instant": true,
+        "refId": "A"
+      }],
+      "gridPos": { "h": 16, "w": 24, "x": 0, "y": 24 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "decimals": 0,
+          "mappings": [],
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Value" },
+            "properties": [{ "id": "displayName", "value": "Count (resources)" }]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    },
+    {
+      "id": 8,
+      "title": "Unready resources by kind",
+      "description": "Current count of Polaris custom resources without Ready=True.",
+      "type": "table",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [{
+        "expr": "sum by (resource_kind) (polaris_operator_unready_resources)",
+        "legendFormat": "{{resource_kind}}",
+        "format": "table",
+        "instant": true,
+        "refId": "A"
+      }],
+      "gridPos": { "h": 16, "w": 24, "x": 0, "y": 40 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Value" },
+            "properties": [{ "id": "displayName", "value": "Count (unready resources)" }]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
     }
   ]
 }

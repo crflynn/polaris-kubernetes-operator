@@ -287,7 +287,7 @@ func (r *PolarisNamespaceReconciler) namespaceSuccess(
 		Type: driftedConditionType, Status: driftStatus, ObservedGeneration: namespace.Generation,
 		LastTransitionTime: now, Reason: driftReason, Message: driftMessage,
 	})
-	if err := r.Status().Update(ctx, namespace); err != nil {
+	if err := patchStatus(ctx, r.Client, namespace); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: namespaceRequeueAfter}, nil
@@ -304,7 +304,7 @@ func (r *PolarisNamespaceReconciler) namespaceFailure(
 		LastTransitionTime: metav1.Now(), Reason: reason, Message: sanitizeErrorMessage(cause),
 	})
 	namespace.Status.ObservedGeneration = namespace.Generation
-	if err := r.Status().Update(ctx, namespace); err != nil {
+	if err := patchStatus(ctx, r.Client, namespace); err != nil {
 		return ctrl.Result{}, err
 	}
 	logf.FromContext(ctx).Error(cause, "Polaris namespace reconciliation failed", "name", namespace.Name)
@@ -314,7 +314,7 @@ func (r *PolarisNamespaceReconciler) namespaceFailure(
 // SetupWithManager sets up the namespace controller and its dependencies.
 func (r *PolarisNamespaceReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&polarisv1alpha1.PolarisNamespace{}).
+		For(&polarisv1alpha1.PolarisNamespace{}, primaryResourceFilter()).
 		Watches(&polarisv1alpha1.PolarisCatalog{}, handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, object client.Object) []reconcile.Request {
 			resources := &polarisv1alpha1.PolarisNamespaceList{}
 			if err := r.List(ctx, resources, client.InNamespace(object.GetNamespace())); err != nil {

@@ -19,6 +19,7 @@ mise exec -C . -- just observability-up
 The command builds and deploys the operator from the current checkout, creates the local Polaris test services, and populates them with the E2E resource fixtures.
 It uses the dedicated `polaris-kubernetes-operator-observability` Kind cluster by default and sets it as the current `kubectl` context.
 Set `OBSERVABILITY_KIND_CLUSTER` to use a different dedicated cluster name.
+The local PostgreSQL fixture requests a 10Gi persistent volume to leave room for WAL files.
 
 In a separate terminal, start a loopback-only Grafana port-forward:
 
@@ -57,6 +58,9 @@ The chart creates the operator's metrics authentication roles, but your Promethe
 Create a ClusterRoleBinding for the chart's metrics-reader ClusterRole, or grant equivalent access through your platform's existing policy.
 
 The endpoint exposes controller-runtime reconciliation and work-queue metrics, plus Go runtime and process metrics.
+It also exposes `polaris_operator_managed_resources` and `polaris_operator_unready_resources`, grouped by `resource_kind`.
+The resource gauges refresh every 30 seconds and include resources visible in the operator's cache.
+A resource is unready if it has no `Ready=True` condition.
 When using Helm, set `serviceMonitor.enabled: true` to create a Prometheus Operator `ServiceMonitor`.
 The Prometheus Operator CRD must already be installed.
 The chart does not create a Prometheus scrape job when the ServiceMonitor feature is disabled.
@@ -87,6 +91,7 @@ serviceMonitor:
 ```
 
 The bundled dashboard uses reconciliation rate, reconcile errors, reconcile duration, work-queue depth, process memory, and goroutine count.
+It also shows managed and unready resource counts by kind.
 It requires a Prometheus data source that scrapes the operator metrics Service.
 
 ## Traces
@@ -126,10 +131,9 @@ The chart does not create a `GrafanaDashboard` custom resource or require Grafan
 
 ## Metric extensions
 
-The current dashboard shows the generic metrics provided by controller-runtime and Go.
-It does not currently expose Polaris API request metrics or per-resource readiness metrics.
-Potential additions include request count and latency by API operation and response class, plus counts of managed resources by kind and readiness condition.
-
+The dashboard includes controller-runtime, Go, and per-resource readiness metrics.
+The operator does not expose Polaris API request metrics.
+The resource metrics use only a fixed `resource_kind` label.
 Metric labels must stay low-cardinality.
 Do not use resource names, namespaces, URLs, tokens, or error text as metric labels.
 These values can create unbounded time series or expose sensitive data.

@@ -180,7 +180,7 @@ func (r *PolarisTableReconciler) tableSuccess(ctx context.Context, table *polari
 		driftStatus, driftReason, driftMessage = metav1.ConditionTrue, driftDetectedReason, fmt.Sprintf("Polaris table registration differs in %v; the Iceberg metadata commit remains owned by the table engine", drifted)
 	}
 	meta.SetStatusCondition(&table.Status.Conditions, metav1.Condition{Type: driftedConditionType, Status: driftStatus, ObservedGeneration: table.Generation, LastTransitionTime: now, Reason: driftReason, Message: driftMessage})
-	if err := r.Status().Update(ctx, table); err != nil {
+	if err := patchStatus(ctx, r.Client, table); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: polarisTableRequeueAfter}, nil
@@ -189,7 +189,7 @@ func (r *PolarisTableReconciler) tableSuccess(ctx context.Context, table *polari
 func (r *PolarisTableReconciler) tableFailure(ctx context.Context, table *polarisv1alpha1.PolarisTable, reason string, cause error) (ctrl.Result, error) {
 	meta.SetStatusCondition(&table.Status.Conditions, metav1.Condition{Type: readyConditionType, Status: metav1.ConditionFalse, ObservedGeneration: table.Generation, LastTransitionTime: metav1.Now(), Reason: reason, Message: sanitizeErrorMessage(cause)})
 	table.Status.ObservedGeneration = table.Generation
-	if err := r.Status().Update(ctx, table); err != nil {
+	if err := patchStatus(ctx, r.Client, table); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: polarisTableRequeueAfter}, nil
@@ -198,7 +198,7 @@ func (r *PolarisTableReconciler) tableFailure(ctx context.Context, table *polari
 // SetupWithManager watches table specs and their catalog and connection dependencies.
 func (r *PolarisTableReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&polarisv1alpha1.PolarisTable{}).
+		For(&polarisv1alpha1.PolarisTable{}, primaryResourceFilter()).
 		Watches(&polarisv1alpha1.PolarisCatalog{}, handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, object client.Object) []reconcile.Request {
 			resources := &polarisv1alpha1.PolarisTableList{}
 			if err := r.List(ctx, resources, client.InNamespace(object.GetNamespace())); err != nil {

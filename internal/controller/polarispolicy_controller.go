@@ -139,7 +139,7 @@ func (r *PolarisPolicyReconciler) recordPolicyIdentity(ctx context.Context, poli
 	policy.Status.ObservedNamespace = append([]string(nil), policy.Spec.Namespace...)
 	policy.Status.ObservedPolicyName = policy.Spec.PolicyName
 	policy.Status.ObservedType = policy.Spec.Type
-	if err := r.Status().Update(ctx, policy); err != nil {
+	if err := patchStatus(ctx, r.Client, policy); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: time.Second}, nil
@@ -196,7 +196,7 @@ func (r *PolarisPolicyReconciler) reconcileRemotePolicy(ctx context.Context, pol
 		Type: readyConditionType, Status: metav1.ConditionTrue, ObservedGeneration: policy.Generation,
 		LastTransitionTime: now, Reason: "PolicyReady", Message: "Polaris policy matches the desired state",
 	})
-	if err := r.Status().Update(ctx, policy); err != nil {
+	if err := patchStatus(ctx, r.Client, policy); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: polarisPolicyRequeueAfter}, nil
@@ -207,7 +207,7 @@ func (r *PolarisPolicyReconciler) policyFailure(ctx context.Context, policy *pol
 		Type: readyConditionType, Status: metav1.ConditionFalse, ObservedGeneration: policy.Generation,
 		LastTransitionTime: metav1.Now(), Reason: reason, Message: cause.Error(),
 	})
-	if err := r.Status().Update(ctx, policy); err != nil {
+	if err := patchStatus(ctx, r.Client, policy); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: polarisPolicyRequeueAfter}, nil
@@ -241,7 +241,7 @@ func (r *PolarisPolicyReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		return requests
 	}
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&polarisv1alpha1.PolarisPolicy{}).
+		For(&polarisv1alpha1.PolarisPolicy{}, primaryResourceFilter()).
 		Watches(&polarisv1alpha1.PolarisCatalog{}, handler.EnqueueRequestsFromMapFunc(mapPolicyRefs)).
 		Watches(&polarisv1alpha1.PolarisConnection{}, handler.EnqueueRequestsFromMapFunc(mapPolicyRefs)).
 		Watches(&polarisv1alpha1.PolarisPolicyBinding{}, handler.EnqueueRequestsFromMapFunc(mapPolicyRefs)).

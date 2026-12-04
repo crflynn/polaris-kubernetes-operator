@@ -120,7 +120,7 @@ func (r *PolarisCatalogRoleGrantReconciler) Reconcile(ctx context.Context, req c
 		Type: catalogRoleGrantReadyConditionType, Status: metav1.ConditionTrue, ObservedGeneration: grantResource.Generation,
 		LastTransitionTime: now, Reason: "GrantPresent", Message: "Polaris catalog role holds the requested privilege",
 	})
-	if err := r.Status().Update(ctx, grantResource); err != nil {
+	if err := patchStatus(ctx, r.Client, grantResource); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: catalogRoleGrantRequeueAfter}, nil
@@ -161,7 +161,7 @@ func (r *PolarisCatalogRoleGrantReconciler) initializeCatalogRoleGrant(
 	grantResource.Status.ObservedConnectionRef = role.Status.ObservedConnectionRef
 	observedGrant := grantResource.Spec.Grant
 	grantResource.Status.ObservedGrant = &observedGrant
-	if err := r.Status().Update(ctx, grantResource); err != nil {
+	if err := patchStatus(ctx, r.Client, grantResource); err != nil {
 		return ctrl.Result{}, true, err
 	}
 	return ctrl.Result{RequeueAfter: time.Second}, true, nil
@@ -308,7 +308,7 @@ func (r *PolarisCatalogRoleGrantReconciler) catalogRoleGrantFailure(ctx context.
 		Type: catalogRoleGrantReadyConditionType, Status: metav1.ConditionFalse, ObservedGeneration: grant.Generation,
 		LastTransitionTime: metav1.Now(), Reason: reason, Message: cause.Error(),
 	})
-	if err := r.Status().Update(ctx, grant); err != nil {
+	if err := patchStatus(ctx, r.Client, grant); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: catalogRoleGrantRequeueAfter}, nil
@@ -317,7 +317,7 @@ func (r *PolarisCatalogRoleGrantReconciler) catalogRoleGrantFailure(ctx context.
 // SetupWithManager sets up the controller with the Manager.
 func (r *PolarisCatalogRoleGrantReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&polarisv1alpha1.PolarisCatalogRoleGrant{}).
+		For(&polarisv1alpha1.PolarisCatalogRoleGrant{}, primaryResourceFilter()).
 		Watches(&polarisv1alpha1.PolarisCatalogRole{}, handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, object client.Object) []reconcile.Request {
 			grants := &polarisv1alpha1.PolarisCatalogRoleGrantList{}
 			if err := r.List(ctx, grants, client.InNamespace(object.GetNamespace())); err != nil {

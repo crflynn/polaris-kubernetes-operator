@@ -142,7 +142,7 @@ func (r *PolarisCatalogReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 			catalog.Status.AuthenticationSecretName = authSecretName
 			catalog.Status.AuthenticationSecretResourceVersion = authSecretVersion
 			catalog.Status.AuthenticationConfigurationHash = authConfigHash
-			if err := r.Status().Update(ctx, catalog); err != nil {
+			if err := patchStatus(ctx, r.Client, catalog); err != nil {
 				return ctrl.Result{}, err
 			}
 		}
@@ -168,7 +168,7 @@ func (r *PolarisCatalogReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 		catalog.Status.AuthenticationConfigurationHash = authConfigHash
 	}
 	metaSetCatalogReady(catalog, metav1.ConditionTrue, "CatalogReady", "Polaris catalog matches the desired state")
-	if err := r.Status().Update(ctx, catalog); err != nil {
+	if err := patchStatus(ctx, r.Client, catalog); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: catalogRequeueAfter}, nil
@@ -375,7 +375,7 @@ func catalogReferencesSecret(catalog *polarisv1alpha1.PolarisCatalog, secret cli
 func (r *PolarisCatalogReconciler) catalogFailure(ctx context.Context, catalog *polarisv1alpha1.PolarisCatalog, reason string, reconcileErr error) (ctrl.Result, error) {
 	metaSetCatalogReady(catalog, metav1.ConditionFalse, reason, sanitizeErrorMessage(reconcileErr))
 	catalog.Status.ObservedGeneration = catalog.Generation
-	if err := r.Status().Update(ctx, catalog); err != nil {
+	if err := patchStatus(ctx, r.Client, catalog); err != nil {
 		return ctrl.Result{}, err
 	}
 	logf.FromContext(ctx).Error(reconcileErr, "Polaris catalog reconciliation failed", "name", catalog.Name)
@@ -391,7 +391,7 @@ func metaSetCatalogReady(catalog *polarisv1alpha1.PolarisCatalog, status metav1.
 
 func (r *PolarisCatalogReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&polarisv1alpha1.PolarisCatalog{}).
+		For(&polarisv1alpha1.PolarisCatalog{}, primaryResourceFilter()).
 		Watches(&polarisv1alpha1.PolarisConnection{}, handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, object client.Object) []reconcile.Request {
 			catalogs := &polarisv1alpha1.PolarisCatalogList{}
 			if err := r.List(ctx, catalogs, client.InNamespace(object.GetNamespace())); err != nil {

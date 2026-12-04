@@ -85,7 +85,7 @@ func (r *PolarisCatalogRoleReconciler) Reconcile(ctx context.Context, req ctrl.R
 		role.Status.ObservedCatalogName = catalog.Spec.CatalogName
 		role.Status.ObservedConnectionRef = catalog.Spec.ConnectionRef
 		role.Status.ObservedRoleName = role.Spec.CatalogRoleName
-		if err := r.Status().Update(ctx, role); err != nil {
+		if err := patchStatus(ctx, r.Client, role); err != nil {
 			return ctrl.Result{}, err
 		}
 		return ctrl.Result{}, nil
@@ -148,7 +148,7 @@ func (r *PolarisCatalogRoleReconciler) Reconcile(ctx context.Context, req ctrl.R
 		Type: catalogRoleReadyConditionType, Status: metav1.ConditionTrue, ObservedGeneration: role.Generation,
 		LastTransitionTime: now, Reason: "CatalogRoleReady", Message: "Polaris catalog role matches the desired state",
 	})
-	if err := r.Status().Update(ctx, role); err != nil {
+	if err := patchStatus(ctx, r.Client, role); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: catalogRoleRequeueAfter}, nil
@@ -163,7 +163,7 @@ func (r *PolarisCatalogRoleReconciler) catalogRoleFailure(ctx context.Context, r
 		Type: catalogRoleReadyConditionType, Status: metav1.ConditionFalse, ObservedGeneration: role.Generation,
 		LastTransitionTime: metav1.Now(), Reason: reason, Message: cause.Error(),
 	})
-	if err := r.Status().Update(ctx, role); err != nil {
+	if err := patchStatus(ctx, r.Client, role); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: catalogRoleRequeueAfter}, nil
@@ -172,7 +172,7 @@ func (r *PolarisCatalogRoleReconciler) catalogRoleFailure(ctx context.Context, r
 // SetupWithManager sets up the controller with the Manager.
 func (r *PolarisCatalogRoleReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&polarisv1alpha1.PolarisCatalogRole{}).
+		For(&polarisv1alpha1.PolarisCatalogRole{}, primaryResourceFilter()).
 		Watches(&polarisv1alpha1.PolarisCatalog{}, handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, object client.Object) []reconcile.Request {
 			roles := &polarisv1alpha1.PolarisCatalogRoleList{}
 			if err := r.List(ctx, roles, client.InNamespace(object.GetNamespace())); err != nil {

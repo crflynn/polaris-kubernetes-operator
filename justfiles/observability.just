@@ -33,7 +33,7 @@ observability-up:
         --set-string tracing.endpoint=http://lgtm.polaris-system.svc.cluster.local:4317 \
         --set grafanaDashboard.enabled=true \
         --set manager.resources.requests.memory=128Mi \
-        --set manager.resources.limits.memory=512Mi \
+        --set manager.resources.limits.memory=1Gi \
         --wait --timeout=5m
     "{{kubectl}}" apply -k test/observability
     "{{kubectl}}" rollout status deployment/lgtm --namespace "{{observability-namespace}}" --timeout=5m

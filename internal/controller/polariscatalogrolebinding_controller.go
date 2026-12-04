@@ -131,7 +131,7 @@ func (r *PolarisCatalogRoleBindingReconciler) Reconcile(ctx context.Context, req
 		Type: catalogRoleBindingReadyConditionType, Status: metav1.ConditionTrue, ObservedGeneration: binding.Generation,
 		LastTransitionTime: now, Reason: "CatalogRoleAssigned", Message: "Polaris catalog role is assigned to the principal role",
 	})
-	if err := r.Status().Update(ctx, binding); err != nil {
+	if err := patchStatus(ctx, r.Client, binding); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: catalogRoleBindingRequeueAfter}, nil
@@ -194,7 +194,7 @@ func (r *PolarisCatalogRoleBindingReconciler) initializeCatalogRoleBinding(ctx c
 	binding.Status.ObservedCatalogName = catalogRole.Status.ObservedCatalogName
 	binding.Status.ObservedCatalogRoleName = catalogRole.Status.ObservedRoleName
 	binding.Status.ObservedConnectionRef = principalRole.Spec.ConnectionRef
-	if err := r.Status().Update(ctx, binding); err != nil {
+	if err := patchStatus(ctx, r.Client, binding); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: time.Second}, nil
@@ -205,7 +205,7 @@ func (r *PolarisCatalogRoleBindingReconciler) catalogRoleBindingFailure(ctx cont
 		Type: catalogRoleBindingReadyConditionType, Status: metav1.ConditionFalse, ObservedGeneration: binding.Generation,
 		LastTransitionTime: metav1.Now(), Reason: reason, Message: cause.Error(),
 	})
-	if err := r.Status().Update(ctx, binding); err != nil {
+	if err := patchStatus(ctx, r.Client, binding); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: catalogRoleBindingRequeueAfter}, nil
@@ -214,7 +214,7 @@ func (r *PolarisCatalogRoleBindingReconciler) catalogRoleBindingFailure(ctx cont
 // SetupWithManager sets up the controller with the Manager.
 func (r *PolarisCatalogRoleBindingReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&polarisv1alpha1.PolarisCatalogRoleBinding{}).
+		For(&polarisv1alpha1.PolarisCatalogRoleBinding{}, primaryResourceFilter()).
 		Watches(&polarisv1alpha1.PolarisPrincipalRole{}, handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, object client.Object) []reconcile.Request {
 			bindings := &polarisv1alpha1.PolarisCatalogRoleBindingList{}
 			if err := r.List(ctx, bindings, client.InNamespace(object.GetNamespace())); err != nil {

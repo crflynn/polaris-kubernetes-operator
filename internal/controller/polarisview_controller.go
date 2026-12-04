@@ -174,7 +174,7 @@ func (r *PolarisViewReconciler) viewSuccess(ctx context.Context, view *polarisv1
 		driftStatus, driftReason, driftMessage = metav1.ConditionTrue, "DriftDetected", fmt.Sprintf("Polaris view registration differs in %v; view metadata remains owned by the view engine", drifted)
 	}
 	meta.SetStatusCondition(&view.Status.Conditions, metav1.Condition{Type: "Drifted", Status: driftStatus, ObservedGeneration: view.Generation, LastTransitionTime: now, Reason: driftReason, Message: driftMessage})
-	if err := r.Status().Update(ctx, view); err != nil {
+	if err := patchStatus(ctx, r.Client, view); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: polarisViewRequeueAfter}, nil
@@ -183,7 +183,7 @@ func (r *PolarisViewReconciler) viewSuccess(ctx context.Context, view *polarisv1
 func (r *PolarisViewReconciler) viewFailure(ctx context.Context, view *polarisv1alpha1.PolarisView, reason string, cause error) (ctrl.Result, error) {
 	meta.SetStatusCondition(&view.Status.Conditions, metav1.Condition{Type: readyConditionType, Status: metav1.ConditionFalse, ObservedGeneration: view.Generation, LastTransitionTime: metav1.Now(), Reason: reason, Message: sanitizeErrorMessage(cause)})
 	view.Status.ObservedGeneration = view.Generation
-	if err := r.Status().Update(ctx, view); err != nil {
+	if err := patchStatus(ctx, r.Client, view); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: polarisViewRequeueAfter}, nil
@@ -192,7 +192,7 @@ func (r *PolarisViewReconciler) viewFailure(ctx context.Context, view *polarisv1
 // SetupWithManager watches view specs and their catalog and connection dependencies.
 func (r *PolarisViewReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&polarisv1alpha1.PolarisView{}).
+		For(&polarisv1alpha1.PolarisView{}, primaryResourceFilter()).
 		Watches(&polarisv1alpha1.PolarisCatalog{}, handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, object client.Object) []reconcile.Request {
 			resources := &polarisv1alpha1.PolarisViewList{}
 			if err := r.List(ctx, resources, client.InNamespace(object.GetNamespace())); err != nil {

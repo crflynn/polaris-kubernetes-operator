@@ -88,7 +88,7 @@ func (r *PolarisConnectionReconciler) Reconcile(ctx context.Context, req ctrl.Re
 		Reason:             "ConnectionReady",
 		Message:            "Polaris management API authentication and endpoint checks succeeded",
 	})
-	if err := r.Status().Update(ctx, connection); err != nil {
+	if err := patchStatus(ctx, r.Client, connection); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: connectionRequeueAfter}, nil
@@ -223,7 +223,7 @@ func (r *PolarisConnectionReconciler) setConnectionFailure(ctx context.Context, 
 		Message:            sanitizeErrorMessage(reconcileErr),
 	})
 	connection.Status.LastCheckedTime = &now
-	return r.Status().Update(ctx, connection)
+	return patchStatus(ctx, r.Client, connection)
 }
 
 func connectionFailureReason(err error) string {
@@ -267,7 +267,7 @@ func (r *PolarisConnectionReconciler) referencesSecret(connection *polarisv1alph
 // SetupWithManager sets up the controller with the Manager.
 func (r *PolarisConnectionReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&polarisv1alpha1.PolarisConnection{}).
+		For(&polarisv1alpha1.PolarisConnection{}, primaryResourceFilter()).
 		Watches(&corev1.Secret{}, handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, secret client.Object) []reconcile.Request {
 			connections := &polarisv1alpha1.PolarisConnectionList{}
 			if err := r.List(ctx, connections, client.InNamespace(secret.GetNamespace())); err != nil {

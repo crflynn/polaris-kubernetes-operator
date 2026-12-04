@@ -13,4 +13,4 @@ spec:
       postInitApplicationSQL:
         - CREATE SCHEMA POLARIS_SCHEMA AUTHORIZATION polaris;
   storage:
-    size: 1Gi
+    size: 10Gi
