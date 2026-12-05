@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.0](https://github.com/crflynn/polaris-kubernetes-operator/compare/v0.3.0...v0.4.0) (2026-12-05)
+
+
+### Features
+
+* **observability:** add local LGTM stack ([#48](https://github.com/crflynn/polaris-kubernetes-operator/issues/48)) ([66f141e](https://github.com/crflynn/polaris-kubernetes-operator/commit/66f141e1c1bec7a381eceea893b6d6d4fa9708ef))
+* **observability:** add OTLP tracing and Grafana dashboard ([#45](https://github.com/crflynn/polaris-kubernetes-operator/issues/45)) ([e64fecb](https://github.com/crflynn/polaris-kubernetes-operator/commit/e64fecbb4059bfe39b0d78df1602604c107ac814))
+* **operator:** scope leader election to Helm releases ([#44](https://github.com/crflynn/polaris-kubernetes-operator/issues/44)) ([be68f23](https://github.com/crflynn/polaris-kubernetes-operator/commit/be68f23445c59f424306c1db4045afc07a34ca53))
+
 ## [0.3.0](https://github.com/crflynn/polaris-kubernetes-operator/compare/v0.2.0...v0.3.0) (2026-12-01)
 
 
