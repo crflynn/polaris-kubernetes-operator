@@ -30,7 +30,7 @@ func TestPrimaryResourcePredicate(t *testing.T) {
 	base := &polarisv1alpha1.PolarisConnection{
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace:       "polaris-e2e",
-			Name:            "polaris",
+			Name:            testPolarisName,
 			Generation:      1,
 			ResourceVersion: "1",
 		},
@@ -65,7 +65,7 @@ func TestPrimaryResourcePredicate(t *testing.T) {
 		{
 			name: "label update",
 			mutate: func(object *polarisv1alpha1.PolarisConnection) {
-				object.Labels = map[string]string{"team": "analytics"}
+				object.Labels = map[string]string{namespaceTestOwnerValue: testAnalyticsOwner}
 			},
 			want: true,
 		},

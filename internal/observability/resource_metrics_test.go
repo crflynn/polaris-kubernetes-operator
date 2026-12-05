@@ -26,6 +26,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 )
 
+const resourceMetricsTestNamespace = "test"
+
 func TestCountResourceKindCountsObjectsWithoutReadyConditionAsUnready(t *testing.T) {
 	scheme := runtime.NewScheme()
 	if err := polarisv1alpha1.AddToScheme(scheme); err != nil {
@@ -34,19 +36,19 @@ func TestCountResourceKindCountsObjectsWithoutReadyConditionAsUnready(t *testing
 
 	reader := fake.NewClientBuilder().WithScheme(scheme).WithObjects(
 		&polarisv1alpha1.PolarisCatalog{
-			ObjectMeta: metav1.ObjectMeta{Name: "ready", Namespace: "test"},
+			ObjectMeta: metav1.ObjectMeta{Name: "ready", Namespace: resourceMetricsTestNamespace},
 			Status: polarisv1alpha1.PolarisCatalogStatus{Conditions: []metav1.Condition{{
 				Type: "Ready", Status: metav1.ConditionTrue,
 			}}},
 		},
 		&polarisv1alpha1.PolarisCatalog{
-			ObjectMeta: metav1.ObjectMeta{Name: "not-ready", Namespace: "test"},
+			ObjectMeta: metav1.ObjectMeta{Name: "not-ready", Namespace: resourceMetricsTestNamespace},
 			Status: polarisv1alpha1.PolarisCatalogStatus{Conditions: []metav1.Condition{{
 				Type: "Ready", Status: metav1.ConditionFalse,
 			}}},
 		},
 		&polarisv1alpha1.PolarisCatalog{
-			ObjectMeta: metav1.ObjectMeta{Name: "pending", Namespace: "test"},
+			ObjectMeta: metav1.ObjectMeta{Name: "pending", Namespace: resourceMetricsTestNamespace},
 		},
 	).Build()
 	list := &polarisv1alpha1.PolarisCatalogList{}

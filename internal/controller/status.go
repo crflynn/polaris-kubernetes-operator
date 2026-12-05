@@ -28,7 +28,7 @@ import (
 
 func patchStatus(ctx context.Context, c client.Client, object client.Object) error {
 	objectValue := reflect.ValueOf(object)
-	if objectValue.Kind() != reflect.Ptr || objectValue.IsNil() {
+	if objectValue.Kind() != reflect.Pointer || objectValue.IsNil() {
 		return fmt.Errorf("object %T has no serialized status", object)
 	}
 	status := objectValue.Elem().FieldByName("Status")

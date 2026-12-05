@@ -20,7 +20,6 @@ import (
 	"reflect"
 
 	"sigs.k8s.io/controller-runtime/pkg/builder"
-	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 )
@@ -35,9 +34,9 @@ func primaryResourcePredicate() predicate.Predicate {
 		DeleteFunc:  func(event.DeleteEvent) bool { return true },
 		GenericFunc: func(event.GenericEvent) bool { return true },
 		UpdateFunc: func(update event.UpdateEvent) bool {
-			oldObject, oldOK := update.ObjectOld.(client.Object)
-			newObject, newOK := update.ObjectNew.(client.Object)
-			if !oldOK || !newOK {
+			oldObject := update.ObjectOld
+			newObject := update.ObjectNew
+			if oldObject == nil || newObject == nil {
 				return true
 			}
 
