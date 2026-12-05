@@ -67,7 +67,7 @@ func TestPolarisGenericTableEnforceCreatesRemoteTable(t *testing.T) {
 			}
 			if body["name"] != testEventsTableName || body["format"] != testDeltaTableFormat ||
 				body["base-location"] != genericTableTestBaseLocation ||
-				!reflect.DeepEqual(body["properties"], map[string]any{testOwnerProperty: "team"}) {
+				!reflect.DeepEqual(body["properties"], map[string]any{testOwnerProperty: namespaceTestOwnerValue}) {
 				t.Errorf("create body = %#v", body)
 			}
 			created = true
@@ -82,7 +82,7 @@ func TestPolarisGenericTableEnforceCreatesRemoteTable(t *testing.T) {
 	table := testPolarisGenericTable("Enforce", "Orphan")
 	table.Spec.Format = testDeltaTableFormat
 	table.Spec.BaseLocation = genericTableTestBaseLocation
-	table.Spec.Properties = map[string]string{testOwnerProperty: "team"}
+	table.Spec.Properties = map[string]string{testOwnerProperty: namespaceTestOwnerValue}
 	reconciler, kubeClient, request := newGenericTableTestReconciler(t, server, table)
 	if _, err := reconciler.Reconcile(ctx, request); err != nil {
 		t.Fatalf("reconcile: %v", err)

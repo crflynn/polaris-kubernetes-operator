@@ -140,7 +140,7 @@ func (r *PolarisPrincipalRoleBindingReconciler) Reconcile(ctx context.Context, r
 		Type: principalRoleBindingReadyConditionType, Status: metav1.ConditionTrue, ObservedGeneration: binding.Generation,
 		LastTransitionTime: now, Reason: "PrincipalRoleAssigned", Message: "Polaris principal role is assigned to the principal",
 	})
-	if err := r.Status().Update(ctx, binding); err != nil {
+	if err := patchStatus(ctx, r.Client, binding); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: principalRoleBindingRequeueAfter}, nil
@@ -176,7 +176,7 @@ func (r *PolarisPrincipalRoleBindingReconciler) recordPrincipalRoleBindingIdenti
 	binding.Status.ObservedPrincipalName = principal.Spec.PrincipalName
 	binding.Status.ObservedPrincipalRoleName = role.Spec.RoleName
 	binding.Status.ObservedConnectionRef = principal.Spec.ConnectionRef
-	if err := r.Status().Update(ctx, binding); err != nil {
+	if err := patchStatus(ctx, r.Client, binding); err != nil {
 		return ctrl.Result{}, true, err
 	}
 	return ctrl.Result{RequeueAfter: time.Second}, true, nil
@@ -187,7 +187,7 @@ func (r *PolarisPrincipalRoleBindingReconciler) principalRoleBindingFailure(ctx 
 		Type: principalRoleBindingReadyConditionType, Status: metav1.ConditionFalse, ObservedGeneration: binding.Generation,
 		LastTransitionTime: metav1.Now(), Reason: reason, Message: cause.Error(),
 	})
-	if err := r.Status().Update(ctx, binding); err != nil {
+	if err := patchStatus(ctx, r.Client, binding); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: principalRoleBindingRequeueAfter}, nil
@@ -196,7 +196,7 @@ func (r *PolarisPrincipalRoleBindingReconciler) principalRoleBindingFailure(ctx 
 // SetupWithManager sets up the controller with the Manager.
 func (r *PolarisPrincipalRoleBindingReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&polarisv1alpha1.PolarisPrincipalRoleBinding{}).
+		For(&polarisv1alpha1.PolarisPrincipalRoleBinding{}, primaryResourceFilter()).
 		Watches(&polarisv1alpha1.PolarisPrincipal{}, handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, object client.Object) []reconcile.Request {
 			bindings := &polarisv1alpha1.PolarisPrincipalRoleBindingList{}
 			if err := r.List(ctx, bindings, client.InNamespace(object.GetNamespace())); err != nil {

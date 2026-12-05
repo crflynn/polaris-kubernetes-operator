@@ -447,7 +447,7 @@ func TestExternalConnectionConfigMapsFederationAndAuthentication(t *testing.T) {
 				Type: testAuthTypeSigV4,
 				SigV4: &polarisv1alpha1.PolarisExternalCatalogSigV4{
 					RoleARN:       testFederatedRoleARN,
-					SigningRegion: testAWSRegion, RoleSessionName: "polaris",
+					SigningRegion: testAWSRegion, RoleSessionName: testPolarisName,
 					ExternalID: "trust-id", SigningName: "glue", SessionPolicy: `{"Version":"2012-10-17"}`,
 				},
 			},

@@ -38,6 +38,7 @@ const (
 	connectionTestNamespace             = "team-a"
 	connectionTestOtherNamespace        = "team-b"
 	connectionTestCABundleSecretName    = "polaris-ca"
+	testPolarisName                     = "polaris"
 )
 
 func TestConnectionSecretReferences(t *testing.T) {
@@ -196,7 +197,7 @@ func TestConnectionFailureStatusIsRecorded(t *testing.T) {
 		t.Fatal(err)
 	}
 	connection := &polarisv1alpha1.PolarisConnection{
-		ObjectMeta: metav1.ObjectMeta{Name: "polaris", Namespace: connectionTestNamespace, Generation: 4},
+		ObjectMeta: metav1.ObjectMeta{Name: testPolarisName, Namespace: connectionTestNamespace, Generation: 4},
 	}
 	kubeClient := fake.NewClientBuilder().WithScheme(scheme).
 		WithStatusSubresource(connection).

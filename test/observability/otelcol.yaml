@@ -1,0 +1,23 @@
+receivers:
+  prometheus/polaris:
+    config:
+      scrape_configs:
+        - job_name: polaris-kubernetes-operator
+          scrape_interval: 15s
+          scheme: https
+          authorization:
+            type: Bearer
+            credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+          tls_config:
+            insecure_skip_verify: true
+          static_configs:
+            - targets:
+                - polaris-operator-metrics.polaris-system.svc.cluster.local:8443
+
+service:
+  pipelines:
+    metrics:
+      receivers:
+        - otlp
+        - prometheus/collector
+        - prometheus/polaris

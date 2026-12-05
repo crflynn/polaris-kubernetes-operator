@@ -293,7 +293,7 @@ func (r *PolarisGenericTableReconciler) genericTableSuccess(
 		Type: driftedConditionType, Status: driftStatus, ObservedGeneration: table.Generation,
 		LastTransitionTime: now, Reason: driftReason, Message: driftMessage,
 	})
-	if err := r.Status().Update(ctx, table); err != nil {
+	if err := patchStatus(ctx, r.Client, table); err != nil {
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: genericTableRequeueAfter}, nil
@@ -311,7 +311,7 @@ func (r *PolarisGenericTableReconciler) genericTableFailure(
 		LastTransitionTime: metav1.Now(), Reason: reason, Message: sanitizeErrorMessage(cause),
 	})
 	table.Status.ObservedGeneration = table.Generation
-	if err := r.Status().Update(ctx, table); err != nil {
+	if err := patchStatus(ctx, r.Client, table); err != nil {
 		return ctrl.Result{}, err
 	}
 	logf.FromContext(ctx).Error(cause, "Polaris generic table reconciliation failed", "name", table.Name)
@@ -324,7 +324,7 @@ func (r *PolarisGenericTableReconciler) genericTableFailure(
 // SetupWithManager sets up the controller and watches its catalog dependencies.
 func (r *PolarisGenericTableReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&polarisv1alpha1.PolarisGenericTable{}).
+		For(&polarisv1alpha1.PolarisGenericTable{}, primaryResourceFilter()).
 		Watches(&polarisv1alpha1.PolarisCatalog{}, handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, object client.Object) []reconcile.Request {
 			resources := &polarisv1alpha1.PolarisGenericTableList{}
 			if err := r.List(ctx, resources, client.InNamespace(object.GetNamespace())); err != nil {

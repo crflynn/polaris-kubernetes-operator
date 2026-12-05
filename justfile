@@ -9,6 +9,7 @@ import "justfiles/docker.just"
 import "justfiles/fmt.just"
 import "justfiles/helm.just"
 import "justfiles/kind.just"
+import "justfiles/observability.just"
 import "justfiles/tests.just"
 import "justfiles/tools.just"
 

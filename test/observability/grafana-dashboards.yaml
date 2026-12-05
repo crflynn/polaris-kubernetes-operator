@@ -1,0 +1,12 @@
+apiVersion: 1
+
+providers:
+  - name: Polaris operator
+    orgId: 1
+    folder: Polaris
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 5
+    options:
+      path: /otel-lgtm/polaris-dashboard
+      foldersFromFilesStructure: false
