@@ -7,13 +7,16 @@ docs_dir = "docs"
 site_dir = "site"
 nav = [
   { "Home" = "index.md" },
-  { "Install" = "install.md" },
-  { "Observability" = "observability.md" },
-  { "Upgrade" = "upgrade.md" },
-  { "Changelog" = "changelog.md" },
-  { "Compatibility" = "compatibility.md" },
-  { "Examples" = "examples.md" },
   { "Developer guide" = "development.md" },
+  { "Examples" = "examples.md" },
+  { "Concepts" = "concepts.md" },
+  { "Management" = [
+    "install.md",
+    "observability.md",
+    "upgrade.md",
+    "changelog.md",
+    "compatibility.md",
+  ] },
   { "Custom resources" = [
     "reference/index.md",
     { "Connections and catalogs" = [
