@@ -14,6 +14,7 @@ It does not install an Apache Polaris server.
 - [Configure metrics, traces, and the Grafana dashboard](observability.md).
 - [Upgrade an existing release](upgrade.md), including its CRDs and container image.
 - [Apply resource examples](examples.md) after configuring a Polaris endpoint.
+- Read [Concepts](concepts.md) for reconciliation, ownership, and responsibility boundaries.
 - [Polaris compatibility matrix](compatibility.md) for tested Polaris releases and API capabilities.
 - Browse the [custom resource reference](reference/index.md) for every supported resource kind.
 - Read the [developer guide](development.md) for repository structure, code generation, and validation workflows.
