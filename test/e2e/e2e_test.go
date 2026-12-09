@@ -381,6 +381,14 @@ var _ = Describe("Manager", Ordered, func() {
 
 			By("querying Polaris directly to verify the reconciled resources")
 			Expect(verifyPolarisResourcesFromAPI()).To(Succeed())
+			By("deleting an enforced namespace and waiting for Polaris remote deletion")
+			cmd = exec.Command("kubectl", "delete", "polarisnamespace/e2e-delete-check",
+				"-n", "polaris-e2e", "--wait=true", "--timeout=5m")
+			_, err = utils.Run(cmd)
+			Expect(err).NotTo(HaveOccurred(), "Namespace finalizer did not complete")
+			Expect(verifyPolarisResourceDeletedFromAPI("PolarisNamespace",
+				"/api/catalog/v1/e2e-warehouse/namespaces/e2e-delete-check")).To(Succeed())
+
 
 			By("creating a dedicated Polaris catalog for remote-finalizer verification")
 			cmd = exec.Command("kubectl", "apply", "-f", "test/e2e/testdata/polaris-catalog.yaml")
