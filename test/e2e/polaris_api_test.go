@@ -42,11 +42,12 @@ const (
 )
 
 type polarisResourceQuery struct {
-	resource          string
-	path              string
-	query             string
-	contains          []string
-	containsSubstring []string
+	resource           string
+	path               string
+	query              string
+	contains           []string
+	containsSubstring  []string
+	expectedStatusCode int
 }
 
 var polarisResourceQueries = []polarisResourceQuery{
@@ -131,6 +132,18 @@ var polarisResourceQueries = []polarisResourceQuery{
 }
 
 func verifyPolarisResourcesFromAPI() error {
+	return verifyPolarisAPIQueries(polarisResourceQueries)
+}
+
+func verifyPolarisResourceDeletedFromAPI(resource, path string) error {
+	return verifyPolarisAPIQueries([]polarisResourceQuery{{
+		resource:           resource,
+		path:               path,
+		expectedStatusCode: http.StatusNotFound,
+	}})
+}
+
+func verifyPolarisAPIQueries(queries []polarisResourceQuery) error {
 	clientID, err := polarisAdminSecretValue("client-id")
 	if err != nil {
 		return err
@@ -156,7 +169,7 @@ func verifyPolarisResourcesFromAPI() error {
 		return err
 	}
 
-	for _, query := range polarisResourceQueries {
+	for _, query := range queries {
 		endpoint := *baseURL
 		endpoint.Path = query.path
 		endpoint.RawQuery = query.query
@@ -183,7 +196,15 @@ func verifyPolarisResourcesFromAPI() error {
 		if len(body) > maxPolarisResponseSize {
 			return fmt.Errorf("Polaris %s response exceeds %d bytes", query.resource, maxPolarisResponseSize)
 		}
-		if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
+		if query.expectedStatusCode != 0 {
+			if response.StatusCode != query.expectedStatusCode {
+				return fmt.Errorf("Polaris %s API returned HTTP %d, want %d",
+					query.resource, response.StatusCode, query.expectedStatusCode)
+			}
+			if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
+				continue
+			}
+		} else if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
 			return fmt.Errorf("Polaris %s API returned HTTP %d", query.resource, response.StatusCode)
 		}
 
