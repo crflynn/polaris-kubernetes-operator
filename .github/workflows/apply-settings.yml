@@ -42,7 +42,7 @@ jobs:
 
       - name: Preview proposed settings
         if: github.event_name == 'pull_request_target'
-        uses: crflynn/github-repository-settings@64fdbdd840095246f810efd502b3dcbce5626b24 # v0
+        uses: crflynn/github-repository-settings@ca82d941c26f31b1fc92b94b18730f9abde47184 # v0
         with:
           token: ${{ secrets.REPOSITORY_SETTINGS_TOKEN }}
           settings-file: .pr/.github/repository-settings.yml
@@ -50,7 +50,7 @@ jobs:
 
       - name: Apply settings from the trusted branch
         if: github.event_name != 'pull_request_target'
-        uses: crflynn/github-repository-settings@64fdbdd840095246f810efd502b3dcbce5626b24 # v0
+        uses: crflynn/github-repository-settings@ca82d941c26f31b1fc92b94b18730f9abde47184 # v0
         with:
           token: ${{ secrets.REPOSITORY_SETTINGS_TOKEN }}
           settings-file: .github/repository-settings.yml
